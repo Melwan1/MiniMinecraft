@@ -17,6 +17,7 @@ Shader::Shader(const GLenum shader_type, const fs::path& source_path) {
 
     glGetShaderiv(id_, GL_COMPILE_STATUS, &compile_status_);
     glGetShaderInfoLog(id_, 512, NULL, logs_);
+    print_logs(std::cout);
 }
 
 bool Shader::get_compile_status() const {
@@ -28,7 +29,7 @@ unsigned int Shader::get_id() const {
 }
 
 void Shader::print_logs(std::ostream& ostr) const {
-    ostr << "shader logs:\n" << logs_;
+    ostr << "shader logs:\n" << logs_ << "\n";
 }
 
 std::unique_ptr<Shader> Shader::make_shader(GLenum shader_type, const fs::path& source_path) {

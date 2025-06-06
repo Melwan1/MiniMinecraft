@@ -11,6 +11,7 @@ Program::Program(const std::vector<std::unique_ptr<Shader>>& shaders) {
     for (const auto& shader : shaders) {
         glDeleteShader(shader->get_id());
     }
+    print_logs(std::cout);
 }
 
 bool Program::get_link_status() const {
@@ -19,4 +20,12 @@ bool Program::get_link_status() const {
 
 unsigned int Program::get_id() const {
     return id_;
+}
+
+void Program::print_logs(std::ostream& ostr) const {
+    ostr << "program logs:\n" << logs_ << "\n";
+}
+
+std::unique_ptr<Program> Program::make_program(const std::vector<std::unique_ptr<Shader>>& shaders) {
+    return std::make_unique<Program>(shaders);
 }
