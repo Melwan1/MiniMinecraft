@@ -44,6 +44,7 @@ namespace minimc::math
         operator*(const Vector<ElementType, columns>& rhs) const;
 
         static ElementType& get_element_base();
+        static Matrix<ElementType, lines, columns> identity() requires (lines == columns);
 
     private:
         container_type elements_;

@@ -7,5 +7,6 @@ uniform mat4 model_projection_matrix;
 layout (location = 0) in vec3 position;
 
 void main() {
-    gl_Position = projection_matrix * model_projection_matrix * vec4(position, 1.0);
+    //gl_Position = projection_matrix * model_projection_matrix * vec4(position, 1.0);
+    gl_Position = vec4(position, 1.0);
 }

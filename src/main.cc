@@ -4,13 +4,30 @@
 #include "math/transform.hh"
 #include "math/matrix.hh"
 
+void error_callback(int, const char* description) {
+    std::cerr << "GLFW Error: " << description << "\n"; 
+}
+
+void framebuffer_size_callback(GLFWwindow*, int width, int height) {
+    glViewport(0, 0, width, height);
+}
+
+void processInput(GLFWwindow *window) {
+    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+        glfwSetWindowShouldClose(window, 1);
+    }
+}
+
 GLFWwindow *init_glfw() {
-    glfwInit();
+    if (!glfwInit()) {
+        return nullptr;
+    }
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     GLFWwindow *window = glfwCreateWindow(800, 600, "GLFW Window", nullptr, nullptr);
     glfwMakeContextCurrent(window);
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
     return window;
 }
@@ -33,9 +50,9 @@ GLuint vao, vbo;
 
 void setup_geometry(const GLint program_id) {
     glGenVertexArrays(1, &vao);
-    glBindVertexArray(vao);
-
     glGenBuffers(1, &vbo);
+
+    glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glBufferData(GL_ARRAY_BUFFER, sizeof(triangle), triangle, GL_STATIC_DRAW);
 
@@ -43,16 +60,18 @@ void setup_geometry(const GLint program_id) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
 
-    const minimc::math::Matrix4 model_view = minimc::math::look_at(0.0f, 0.0f, 1.0f,
-                                                             0.0f, 0.0f, 0.0f,
-                                                             0.0f, 1.0f, 0.0f);
+    const minimc::math::Matrix4 model_view = minimc::math::Matrix4::identity();
     const GLfloat *model_view_ptr = model_view.to_array();
+    std::cout << model_view << "\n";
 
-    constexpr float left = -1.0f, right = 1.0f;
-    constexpr float bottom = -1.0f, top = 1.0f;
-    constexpr float near = 1.0f, far = 100.0f;
+    //constexpr float left = -1.0f, right = 1.0f;
+    //constexpr float bottom = -1.0f, top = 1.0f;
+    //constexpr float near = -1.0f, far = 1.0f;
 
-    const minimc::math::Matrix4 proj = minimc::math::frustum(left, right, bottom, top, near, far);
+    //const minimc::math::Matrix4 proj = minimc::math::frustum(left, right, bottom, top, near, far);
+    const minimc::math::Matrix4 proj = minimc::math::Matrix4::identity();
+    std::cout << proj << "\n";
+    std::cout << model_view * proj * minimc::math::Vector4({triangle[0], triangle[1], triangle[2], 1.0f}); 
     const GLfloat *proj_ptr = proj.to_array();
 
     // Send to shader (assuming standard OpenGL)
@@ -62,13 +81,15 @@ void setup_geometry(const GLint program_id) {
     const GLint proj_loc = glGetUniformLocation(program_id, "projection_matrix");
     glUniformMatrix4fv(proj_loc, 1, GL_FALSE, proj_ptr);
 
-    glBindVertexArray(0); // optional: unbind
+    glBindVertexArray(0);
 }
 
 
 int main(const int argc, char **argv) {
     (void) argc;
     (void) argv;
+
+    glfwSetErrorCallback(error_callback);
 
     const auto window = init_glfw();
     init_glew();

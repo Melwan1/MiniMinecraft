@@ -151,7 +151,7 @@ namespace minimc::math
         {
             for (unsigned column = 0; column < rhs_columns; column++)
             {
-                ElementType new_element;
+                ElementType new_element = 0;
                 for (unsigned k = 0; k < columns; k++)
                 {
                     new_element += (*this)(line, k) * rhs(k, column);
@@ -211,6 +211,15 @@ namespace minimc::math
     {
         static ElementType element = ElementType();
         return element;
+    }
+
+    template <typename ElementType, unsigned lines, unsigned columns>
+    Matrix<ElementType, lines, columns> Matrix<ElementType, lines, columns>::identity() requires (lines == columns) {
+        Matrix result;
+        for (unsigned index = 0; index < lines; index++) {
+            result(index, index) = get_element_base() + 1;
+        }
+        return result;
     }
 
 } // namespace math
