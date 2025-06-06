@@ -1,4 +1,4 @@
-#version 450
+#version 410 core
 
 uniform vec4 vColor;
 uniform mat4 projection_matrix;

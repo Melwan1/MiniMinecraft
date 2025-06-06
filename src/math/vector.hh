@@ -19,6 +19,11 @@ namespace minimc::math
         Vector(std::initializer_list<ElementType> elements);
         Vector();
 
+        /**
+         * Conversion to arrays.
+         */
+        const ElementType* to_array() const;
+
         ElementType& operator[](unsigned index);
         const ElementType& operator[](unsigned index) const;
         Vector<ElementType, size>

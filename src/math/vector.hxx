@@ -49,6 +49,11 @@ namespace minimc::math
     }
 
     template <typename ElementType, unsigned size>
+    const ElementType* Vector<ElementType, size>::to_array() const {
+        return elements_;
+    }
+
+    template <typename ElementType, unsigned size>
     Vector<ElementType, size> Vector<ElementType, size>::operator-() const {
         Vector result = Vector();
         for (unsigned index = 0; index < size; index++) {

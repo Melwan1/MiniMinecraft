@@ -60,6 +60,11 @@ namespace minimc::math
     }
 
     template <typename ElementType, unsigned lines, unsigned columns>
+    const ElementType* Matrix<ElementType, lines, columns>::to_array() const {
+        return &elements_[0][0];
+    }
+
+    template <typename ElementType, unsigned lines, unsigned columns>
     ElementType&
     Matrix<ElementType, lines, columns>::operator()(unsigned line,
                                                     unsigned column)

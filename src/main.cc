@@ -6,6 +6,9 @@
 
 GLFWwindow *init_glfw() {
     glfwInit();
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     GLFWwindow *window = glfwCreateWindow(800, 600, "GLFW Window", nullptr, nullptr);
     glfwMakeContextCurrent(window);
 
@@ -43,23 +46,21 @@ void setup_geometry(const GLint program_id) {
     const minimc::math::Matrix4 model_view = minimc::math::look_at(0.0f, 0.0f, 1.0f,
                                                              0.0f, 0.0f, 0.0f,
                                                              0.0f, 1.0f, 0.0f);
-    const GLfloat *model_view_ptr = model_view.ptr();
+    const GLfloat *model_view_ptr = model_view.to_array();
 
     constexpr float left = -1.0f, right = 1.0f;
     constexpr float bottom = -1.0f, top = 1.0f;
     constexpr float near = 1.0f, far = 100.0f;
 
     const minimc::math::Matrix4 proj = minimc::math::frustum(left, right, bottom, top, near, far);
-    const GLfloat *proj_ptr = proj.ptr();
+    const GLfloat *proj_ptr = proj.to_array();
 
     // Send to shader (assuming standard OpenGL)
     const GLint view_loc = glGetUniformLocation(program_id, "model_projection_matrix");
     glUniformMatrix4fv(view_loc, 1, GL_FALSE, model_view_ptr);
-    delete[] model_view_ptr;
 
     const GLint proj_loc = glGetUniformLocation(program_id, "projection_matrix");
     glUniformMatrix4fv(proj_loc, 1, GL_FALSE, proj_ptr);
-    delete[] proj_ptr;
 
     glBindVertexArray(0); // optional: unbind
 }

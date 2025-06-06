@@ -18,6 +18,11 @@ namespace minimc::math
         Matrix();
 
         /**
+         * Conversion to arrays.
+         */
+        const ElementType* to_array() const;
+
+        /**
          * This operator allows operations like mat(2, 3) to return the element
          * at line 2, column 3.
          */
