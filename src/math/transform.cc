@@ -1,6 +1,7 @@
 #include "transform.hh"
 
-#include "point4.hh"
+#include "matrix.hh"
+#include "vector.hh"
 
 namespace minimc::math
 {
@@ -10,15 +11,20 @@ namespace minimc::math
                     const GLfloat& centerY, const GLfloat& centerZ,
                     const GLfloat& upX, const GLfloat& upY, const GLfloat& upZ)
     {
-        const Point4 eye(eyeX, eyeY, eyeZ, 0.0f);
-        const Point4 center(centerX, centerY, centerZ, 0.0f);
-        const Vector4 up = Vector4(upX, upY, upZ, 0.0f).normalize();
+        const Vector3 eye({eyeX, eyeY, eyeZ});
+        const Vector3 center({centerX, centerY, centerZ});
+        const Vector3 up = Vector3({upX, upY, upZ}).normalize();
 
-        const Vector4 f = -(center - eye).normalize();
-        const Vector4 s = cross_product(f, up);
-        const Vector4 u = cross_product(s, f);
+        const Vector3 f = -(center - eye).normalize();
+        const Vector3 s = f.cross_product(up);
+        const Vector3 u = s.cross_product(f);
 
-        return Matrix4(s, u, f, { 0, 0, 0, 1 });
+        return {
+            {s[0], s[1], s[2], 0.0f},
+            {u[0], u[1], u[2], 0.0f},
+            {f[0], f[1], f[2], 0.0f},
+            { 0.0f, 0.0f, 0.0f, 1.0f }
+        };
     }
 
     Matrix4 frustum(const GLfloat& left, const GLfloat& right,

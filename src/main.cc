@@ -2,7 +2,7 @@
 #include "shader.hh"
 
 #include "math/transform.hh"
-#include "math/matrix4.hh"
+#include "math/matrix.hh"
 
 GLFWwindow *init_glfw() {
     glfwInit();

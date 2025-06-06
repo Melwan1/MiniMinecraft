@@ -2,7 +2,7 @@
 
 #include <GL/glew.h>
 
-#include "matrix4.hh"
+#include "matrix.hh"
 
 namespace minimc::math {
     Matrix4 look_at(const GLfloat &eyeX, const GLfloat &eyeY,
