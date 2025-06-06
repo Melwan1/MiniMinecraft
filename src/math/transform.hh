@@ -1,0 +1,16 @@
+#pragma once
+
+#include <GL/glew.h>
+
+#include "matrix4.hh"
+
+namespace minimc::math {
+    Matrix4 look_at(const GLfloat &eyeX, const GLfloat &eyeY,
+                    const GLfloat &eyeZ, const GLfloat &centerX,
+                    const GLfloat &centerY, const GLfloat &centerZ,
+                    const GLfloat &upX, const GLfloat &upY, const GLfloat &upZ);
+
+    Matrix4 frustum(const GLfloat &left, const GLfloat &right,
+                    const GLfloat &bottom, const GLfloat &top,
+                    const GLfloat &near, const GLfloat &far);
+} // namespace minimc::math

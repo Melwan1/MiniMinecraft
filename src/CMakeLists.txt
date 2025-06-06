@@ -1,5 +1,8 @@
 target_sources(libmc PRIVATE
         program.cc program.hh
-        shader.cc shader.hh)
+        shader.cc shader.hh
+        error_handling.hh)
 
 target_sources(main PRIVATE main.cc)
+
+add_subdirectory(math)
