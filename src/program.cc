@@ -1,13 +1,12 @@
 #include "program.hh"
 
 Program::Program(const std::vector<std::unique_ptr<Shader> > &shaders) {
-    glewInit();
-    glfwInit();
-
     id_ = glCreateProgram();
     for (const auto &shader: shaders) {
         glAttachShader(id_, shader->get_id());
     }
+
+    glLinkProgram(id_);
     glGetProgramiv(id_, GL_LINK_STATUS, &link_status_);
     glGetProgramInfoLog(id_, 512, NULL, logs_);
 
