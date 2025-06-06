@@ -16,6 +16,8 @@ class Program {
         unsigned int get_id() const;
         void print_logs(std::ostream& ostr) const;
 
+        void use() const;
+
         static std::unique_ptr<Program> make_program(const std::vector<std::unique_ptr<Shader>>& shaders);
 
     private:

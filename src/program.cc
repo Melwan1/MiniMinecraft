@@ -28,6 +28,10 @@ void Program::print_logs(std::ostream &ostr) const {
     ostr << "program logs:\n" << logs_ << "\n";
 }
 
+void Program::use() const {
+    glUseProgram(id_);
+}
+
 std::unique_ptr<Program> Program::make_program(const std::vector<std::unique_ptr<Shader> > &shaders) {
     return std::make_unique<Program>(shaders);
 }

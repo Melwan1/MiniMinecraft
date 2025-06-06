@@ -7,40 +7,7 @@
 #include "math/transform.hh"
 #include "math/matrix.hh"
 
-void error_callback(int, const char* description) {
-    std::cerr << "GLFW Error: " << description << "\n";
-}
-
-void framebuffer_size_callback(GLFWwindow*, int width, int height) {
-    glViewport(0, 0, width, height);
-}
-
-void processInput(GLFWwindow *window) {
-    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
-        glfwSetWindowShouldClose(window, 1);
-    }
-}
-
-GLFWwindow *init_glfw() {
-    if (!glfwInit()) {
-        return nullptr;
-    }
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
-    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
-    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
-    GLFWwindow *window = glfwCreateWindow(800, 600, "GLFW Window", nullptr, nullptr);
-    glfwMakeContextCurrent(window);
-    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-
-    return window;
-}
-
-bool init_glew() {
-    return (glewInit() == GLEW_OK);
-};
-
-void init_POV() {
-}
+// global variables
 
 constexpr GLfloat triangle[] = {
     // Positions (x, y, z)
@@ -62,6 +29,18 @@ struct camera {
 };
 
 camera global_camera;
+GLuint vao, vbo;
+
+// callbacks
+
+void error_callback(int, const char* description) {
+    std::cerr << "GLFW Error: " << description << "\n";
+}
+
+void framebuffer_size_callback(GLFWwindow*, int width, int height) {
+    glViewport(0, 0, width, height);
+}
+
 
 double to_rad(const double degree_angle) {
     return degree_angle * std::numbers::pi / 180.0f;
@@ -104,8 +83,37 @@ void mouse_callback(GLFWwindow *window, const double xpos, const double ypos) {
     global_camera.center = new_center.normalize();
 }
 
-GLuint vao, vbo;
+// enf of callbacks
 
+void processInput(GLFWwindow *window) {
+    if (glfwGetKey(window, GLFW_KEY_ESCAPE) == GLFW_PRESS) {
+        glfwSetWindowShouldClose(window, 1);
+    }
+}
+
+GLFWwindow *init_glfw() {
+    if (!glfwInit()) {
+        return nullptr;
+    }
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
+    glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
+    glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+    GLFWwindow *window = glfwCreateWindow(800, 600, "GLFW Window", nullptr, nullptr);
+    glfwMakeContextCurrent(window);
+    glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
+    glfwSetCursorPosCallback(window, mouse_callback);
+    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_CAPTURED);
+
+
+    return window;
+}
+
+bool init_glew() {
+    return (glewInit() == GLEW_OK);
+};
+
+void init_POV() {
+}
 
 void update_view(const GLint program_id) {
     const minimc::math::Matrix4 model_view = minimc::math::look_at(global_camera.eye,
@@ -166,6 +174,7 @@ int main(const int argc, char **argv) {
     shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/fragment.shd"));
 
     const auto program = Program::make_program(shaders);
+    program->use();
 
     setup_geometry(program->get_id());
 
@@ -173,13 +182,9 @@ int main(const int argc, char **argv) {
         // background color
         glClearColor(0.5f, 0.1f, 0.5f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-        glfwSetCursorPosCallback(window, mouse_callback);
-        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-
+        
         update_view(program->get_id());
 
-        glUseProgram(program->get_id());
         glBindVertexArray(vao);
         glDrawArrays(GL_TRIANGLES, 0, 3);
 
