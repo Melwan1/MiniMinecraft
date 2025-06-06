@@ -5,6 +5,8 @@
 #include "matrix.hh"
 
 namespace minimc::math {
+    Matrix4 look_at(const Vector3 &eye, const Vector3 &center, const Vector3 &up);
+
     Matrix4 look_at(const GLfloat &eyeX, const GLfloat &eyeY,
                     const GLfloat &eyeZ, const GLfloat &centerX,
                     const GLfloat &centerY, const GLfloat &centerZ,

@@ -3,18 +3,8 @@
 #include "matrix.hh"
 #include "vector.hh"
 
-namespace minimc::math
-{
-
-    Matrix4 look_at(const GLfloat& eyeX, const GLfloat& eyeY,
-                    const GLfloat& eyeZ, const GLfloat& centerX,
-                    const GLfloat& centerY, const GLfloat& centerZ,
-                    const GLfloat& upX, const GLfloat& upY, const GLfloat& upZ)
-    {
-        const Vector3 eye({eyeX, eyeY, eyeZ});
-        const Vector3 center({centerX, centerY, centerZ});
-        const Vector3 up = Vector3({upX, upY, upZ}).normalize();
-
+namespace minimc::math {
+    Matrix4 look_at(const Vector3 &eye, const Vector3 &center, const Vector3 &up) {
         const Vector3 f = -(center - eye).normalize();
         const Vector3 s = f.cross_product(up);
         const Vector3 u = s.cross_product(f);
@@ -23,14 +13,24 @@ namespace minimc::math
             {s[0], s[1], s[2], 0.0f},
             {u[0], u[1], u[2], 0.0f},
             {f[0], f[1], f[2], 0.0f},
-            { 0.0f, 0.0f, 0.0f, 1.0f }
+            {0.0f, 0.0f, 0.0f, 1.0f}
         };
     }
 
-    Matrix4 frustum(const GLfloat& left, const GLfloat& right,
-                    const GLfloat& bottom, const GLfloat& top,
-                    const GLfloat& near, const GLfloat& far)
-    {
+    Matrix4 look_at(const GLfloat &eyeX, const GLfloat &eyeY,
+                    const GLfloat &eyeZ, const GLfloat &centerX,
+                    const GLfloat &centerY, const GLfloat &centerZ,
+                    const GLfloat &upX, const GLfloat &upY, const GLfloat &upZ) {
+        const Vector3 eye({eyeX, eyeY, eyeZ});
+        const Vector3 center({centerX, centerY, centerZ});
+        const Vector3 up = Vector3({upX, upY, upZ}).normalize();
+
+        return look_at(eye, center, up);
+    }
+
+    Matrix4 frustum(const GLfloat &left, const GLfloat &right,
+                    const GLfloat &bottom, const GLfloat &top,
+                    const GLfloat &near, const GLfloat &far) {
         GLfloat A = (right + left) / (right - left);
         GLfloat B = (top + bottom) / (top - bottom);
         GLfloat C = (near + far) / (near - far);
@@ -39,9 +39,11 @@ namespace minimc::math
         GLfloat I1 = 2 * near / (right - left);
         GLfloat I2 = 2 * near / (top - bottom);
 
-        return Matrix4({ { I1, 0, A, 0 },
-                         { 0, I2, B, 0 },
-                         { 0, 0, C, D },
-                         { 0, 0, -1, 0 } });
+        return Matrix4({
+            {I1, 0, A, 0},
+            {0, I2, B, 0},
+            {0, 0, C, D},
+            {0, 0, -1, 0}
+        });
     }
 } // namespace minimc::math

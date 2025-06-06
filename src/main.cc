@@ -1,3 +1,6 @@
+#include <algorithm>
+#include <cmath>
+
 #include "program.hh"
 #include "shader.hh"
 
@@ -5,7 +8,7 @@
 #include "math/matrix.hh"
 
 void error_callback(int, const char* description) {
-    std::cerr << "GLFW Error: " << description << "\n"; 
+    std::cerr << "GLFW Error: " << description << "\n";
 }
 
 void framebuffer_size_callback(GLFWwindow*, int width, int height) {
@@ -46,10 +49,91 @@ constexpr GLfloat triangle[] = {
     0.5f, -0.5f, -1.0f,
 };
 
+struct camera {
+    minimc::math::Vector3 eye = {0.0f, 0.0f, 1.0f};
+    minimc::math::Vector3 center = {0.0f, 0.0f, 0.0f};
+    minimc::math::Vector3 up = {0.0f, 1.0f, 0.0f};
+
+    float yaw = -90.0f; // rotation around Y
+    float pitch = 0.0f; // rotation around X
+
+    float lastX = 400.0f, lastY = 300.0f;
+    bool first_mouse = true;
+};
+
+camera global_camera;
+
+double to_rad(const double degree_angle) {
+    return degree_angle * std::numbers::pi / 180.0f;
+}
+
+void mouse_callback(GLFWwindow *window, const double xpos, const double ypos) {
+    (void) window;
+
+    constexpr float sensitivity = 0.1f;
+
+    if (global_camera.first_mouse) {
+        global_camera.lastX = xpos;
+        global_camera.lastY = ypos;
+        global_camera.first_mouse = false;
+    }
+
+    float xoffset = static_cast<float>(xpos - global_camera.lastX);
+    float yoffset = static_cast<float>(global_camera.lastY - ypos); // inverted Y
+
+    global_camera.lastX = xpos;
+    global_camera.lastY = ypos;
+
+    xoffset *= sensitivity;
+    yoffset *= sensitivity;
+
+    global_camera.yaw += xoffset;
+    global_camera.pitch += yoffset;
+
+    global_camera.pitch = std::clamp(global_camera.pitch, -89.0f, 89.0f);
+
+    // Convert spherical angles to direction vector
+    const float rad_yaw = to_rad(global_camera.yaw);
+    const float rad_pitch = to_rad(global_camera.pitch);
+
+    const minimc::math::Vector4 new_center{
+        std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
+        std::sin(rad_yaw) * std::cos(rad_pitch), 0.0f
+    };
+
+    global_camera.center = new_center.normalize();
+}
+
 GLuint vao, vbo;
+
+
+void update_view(const GLint program_id) {
+    const minimc::math::Matrix4 model_view = minimc::math::look_at(global_camera.eye,
+                                                                   global_camera.center,
+                                                                   global_camera.up);
+    const GLfloat *model_view_ptr = model_view.to_array();
+
+    // Send to shader (assuming standard OpenGL)
+    const GLint view_loc = glGetUniformLocation(program_id, "model_projection_matrix");
+    glUniformMatrix4fv(view_loc, 1, GL_FALSE, model_view_ptr);
+}
+
+void update_projection(const GLint program_id) {
+    constexpr float left = -1.0f, right = 1.0f;
+    constexpr float bottom = -1.0f, top = 1.0f;
+    constexpr float near = 1.0f, far = 100.0f;
+
+    const minimc::math::Matrix4 proj = minimc::math::frustum(left, right, bottom, top, near, far);
+    const GLfloat *proj_ptr = proj.to_array();
+
+    const GLint proj_loc = glGetUniformLocation(program_id, "projection_matrix");
+    glUniformMatrix4fv(proj_loc, 1, GL_FALSE, proj_ptr);
+}
 
 void setup_geometry(const GLint program_id) {
     glGenVertexArrays(1, &vao);
+    glBindVertexArray(vao);
+
     glGenBuffers(1, &vbo);
 
     glBindVertexArray(vao);
@@ -60,28 +144,10 @@ void setup_geometry(const GLint program_id) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
 
-    const minimc::math::Matrix4 model_view = minimc::math::Matrix4::identity();
-    const GLfloat *model_view_ptr = model_view.to_array();
-    std::cout << model_view << "\n";
+    update_view(program_id);
+    update_projection(program_id);
 
-    //constexpr float left = -1.0f, right = 1.0f;
-    //constexpr float bottom = -1.0f, top = 1.0f;
-    //constexpr float near = -1.0f, far = 1.0f;
-
-    //const minimc::math::Matrix4 proj = minimc::math::frustum(left, right, bottom, top, near, far);
-    const minimc::math::Matrix4 proj = minimc::math::Matrix4::identity();
-    std::cout << proj << "\n";
-    std::cout << model_view * proj * minimc::math::Vector4({triangle[0], triangle[1], triangle[2], 1.0f}); 
-    const GLfloat *proj_ptr = proj.to_array();
-
-    // Send to shader (assuming standard OpenGL)
-    const GLint view_loc = glGetUniformLocation(program_id, "model_projection_matrix");
-    glUniformMatrix4fv(view_loc, 1, GL_FALSE, model_view_ptr);
-
-    const GLint proj_loc = glGetUniformLocation(program_id, "projection_matrix");
-    glUniformMatrix4fv(proj_loc, 1, GL_FALSE, proj_ptr);
-
-    glBindVertexArray(0);
+    // glBindVertexArray(0); // optional: unbind
 }
 
 
@@ -100,7 +166,6 @@ int main(const int argc, char **argv) {
     shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/fragment.shd"));
 
     const auto program = Program::make_program(shaders);
-    (void) program;
 
     setup_geometry(program->get_id());
 
@@ -108,6 +173,11 @@ int main(const int argc, char **argv) {
         // background color
         glClearColor(0.5f, 0.1f, 0.5f, 1.0f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        glfwSetCursorPosCallback(window, mouse_callback);
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+
+        update_view(program->get_id());
 
         glUseProgram(program->get_id());
         glBindVertexArray(vao);
