@@ -1,9 +1,22 @@
 #include "program.hh"
 #include "shader.hh"
 
+void init_glfw() {
+    glfwInit();
+    GLFWwindow *window = glfwCreateWindow(800, 600, "GLFW Window", NULL, NULL);
+    glfwMakeContextCurrent(window);
+}
+
+void init_glew() {
+    glewInit();
+};
+
 int main(const int argc, char **argv) {
     (void) argc;
     (void) argv;
+
+    init_glfw();
+    init_glew();
 
     auto shaders = std::vector<std::unique_ptr<Shader> >();
 
