@@ -1,0 +1,41 @@
+#include "texture.hh"
+
+#include <string>
+#include <fstream>
+
+Texture::Texture(const fs::path& texture_ppm_path)
+{
+    std::string element;
+    std::ifstream ifs(texture_ppm_path);
+    ifs >> element;
+    ifs >> width_;
+    ifs >> height_;
+    ifs >> element;
+    pixels_.resize(width_ * height_ * 3);
+    char pixel_color;
+    for (int index = 0; index < width_ * height_ * 3; index++) {
+        ifs >> pixel_color;
+        pixels_[index] = static_cast<float>(pixel_color);
+    }
+}
+
+int Texture::get_width() {
+    return width_;
+}
+
+int Texture::get_height() {
+    return width_;
+}
+
+std::vector<float>& Texture::get_pixels() {
+    return pixels_;
+}
+
+std::array<float, 3> Texture::get_pixel_at_index(int x, int y) {
+    int start_index = 3 * (y * width_ + x);
+    return {pixels_[start_index], pixels_[start_index + 1], pixels_[start_index + 2]};
+}
+
+std::unique_ptr<Texture> Texture::make_texture(const fs::path& texture_ppm_path) {
+    return std::make_unique<Texture>(texture_ppm_path);
+}
