@@ -10,8 +10,12 @@ Shader::Shader(const GLenum shader_type, const fs::path& source_path) {
     while (std::getline(ifs, line)) {
         shader_code << line << "\n";
     }
+
     std::string shader_code_cpp_str = shader_code.str();
     const char* shader_code_str = shader_code_cpp_str.c_str();
+
+    std::cout << shader_code_str << std::endl;
+
     id_ = glCreateShader(shader_type);
     glShaderSource(id_, 1, &shader_code_str, NULL);
     glCompileShader(id_);

@@ -1,14 +1,16 @@
 #include "program.hh"
 
-Program::Program(const std::vector<std::unique_ptr<Shader>>& shaders) {
+Program::Program(const std::vector<std::unique_ptr<Shader> > &shaders) {
+    glewInit();
+
     id_ = glCreateProgram();
-    for (const auto& shader : shaders) {
+    for (const auto &shader: shaders) {
         glAttachShader(id_, shader->get_id());
     }
     glGetProgramiv(id_, GL_LINK_STATUS, &link_status_);
     glGetProgramInfoLog(id_, 512, NULL, logs_);
 
-    for (const auto& shader : shaders) {
+    for (const auto &shader: shaders) {
         glDeleteShader(shader->get_id());
     }
     print_logs(std::cout);
@@ -22,10 +24,10 @@ unsigned int Program::get_id() const {
     return id_;
 }
 
-void Program::print_logs(std::ostream& ostr) const {
+void Program::print_logs(std::ostream &ostr) const {
     ostr << "program logs:\n" << logs_ << "\n";
 }
 
-std::unique_ptr<Program> Program::make_program(const std::vector<std::unique_ptr<Shader>>& shaders) {
+std::unique_ptr<Program> Program::make_program(const std::vector<std::unique_ptr<Shader> > &shaders) {
     return std::make_unique<Program>(shaders);
 }
