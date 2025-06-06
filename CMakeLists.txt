@@ -13,14 +13,19 @@ if (NOT GLEW_FOUND)
     find_package(GLEW REQUIRED)
 endif()
 
+find_package(GLFW CONFIG QUIET)
+if (NOT GLFW_FOUND)
+    find_package(GLFW REQUIRED)
+endif()
+
 add_library(libmc SHARED)
 set_target_properties(libmc PROPERTIES OUTPUT_NAME mc)
 message(GLEW_LIBRARY: ${GLEW_LIBRARIES})
-target_link_libraries(libmc ${OPENGL_LIBRARIES} GLEW::GLEW ${GLUT_LIBRARIES})
+target_link_libraries(libmc ${OPENGL_LIBRARIES} GLEW::GLEW  GLFW::GLFW ${GLUT_LIBRARIES})
 target_include_directories(libmc PUBLIC src)
-target_include_directories(libmc PUBLIC ${OPENGL_INCLUDE_DIRS} ${GLUT_INCLUDE_DIRS} ${GLEW_INCLUDE_DIRS})
+target_include_directories(libmc PUBLIC ${OPENGL_INCLUDE_DIRS} ${GLUT_INCLUDE_DIRS} ${GLEW_INCLUDE_DIRS} ${GLFW_INCLUDE_DIRS})
 
 add_executable(main)
-target_link_libraries(main PUBLIC ${OPENGL_LIBRARIES} ${GLEW_LIBRARY} ${GLUT_LIBRARY} libmc)
+target_link_libraries(main PUBLIC ${OPENGL_LIBRARIES} ${GLEW_LIBRARY} ${GLFW_LIBRARY} ${GLUT_LIBRARY} libmc)
 
 add_subdirectory(src)

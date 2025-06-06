@@ -2,6 +2,7 @@
 
 Program::Program(const std::vector<std::unique_ptr<Shader> > &shaders) {
     glewInit();
+    glfwInit();
 
     id_ = glCreateProgram();
     for (const auto &shader: shaders) {
