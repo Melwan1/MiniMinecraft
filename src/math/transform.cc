@@ -23,7 +23,7 @@ namespace minimc::math {
                     const GLfloat &upX, const GLfloat &upY, const GLfloat &upZ) {
         const Vector3 eye({eyeX, eyeY, eyeZ});
         const Vector3 center({centerX, centerY, centerZ});
-        const Vector3 up = Vector3({upX, upY, upZ}).normalize();
+        const Vector3 up = Vector3({upX, upY, upZ});
 
         return look_at(eye, center, up);
     }

@@ -193,7 +193,7 @@ namespace minimc::math
     template <typename ElementType, unsigned size>
     Vector<ElementType, size> Vector<ElementType, size>::normalize() const
     {
-        auto vector_norm = norm();
+        const auto vector_norm = norm();
         if (vector_norm < std::numeric_limits<double>::epsilon()) {
             return Vector();
         }
