@@ -6,41 +6,54 @@
 
 #include "math/transform.hh"
 #include "math/matrix.hh"
+#include "objects/cube.hh"
 
 // global variables
 
-constexpr GLfloat triangle[] = {
-    // Positions (x, y, z)
-    0.0f, 0.5f, -1.0f,
-    -0.5f, -0.5f, -1.0f,
-    0.5f, -0.5f, -1.0f,
-};
+// constexpr GLfloat triangles[] = {
+//     // Triangle 1
+//     0.0f,  0.5f, -1.0f,
+//    -0.5f, -0.5f, -1.0f,
+//     0.5f, -0.5f, -1.0f,
+//
+//    // Triangle 2 (to the right)
+//     1.0f,  0.5f, -1.0f,
+//     0.5f, -0.5f, -1.0f,
+//     1.5f, -0.5f, -1.0f,
+//
+//    // Triangle 3 (to the left)
+//    -1.0f,  0.5f, -1.0f,
+//    -1.5f, -0.5f, -1.0f,
+//    -0.5f, -0.5f, -1.0f,
+// };
+
+auto triangles = Cube::make_cube_at(minimc::math::Vector3{0, 0, 0});
 
 struct Camera {
     minimc::math::Vector3 eye = {0.0f, 0.0f, 1.0f};
     minimc::math::Vector3 center = {0.0f, 0.0f, 0.0f};
     minimc::math::Vector3 left = {-1.0f, 0.0f, 0.0f};
-    minimc::math::Vector3 initial_up = {0.0f, 1.0f, 0.0f};
-    minimc::math::Vector3 up = initial_up;
+    minimc::math::Vector3 up = {0.0f, 1.0f, 0.0f};
 
-    float yaw   = 0.0f; // rotation around Y
+    float yaw = 0.0f; // rotation around Y
     float pitch = 0.0f; // rotation around X
 
     float lastX = 400.0f, lastY = 300.0f;
     bool first_mouse = true;
 
-    void update(const minimc::math::Vector3 &delta) {
+    void update(const minimc::math::Vector3 &direction) {
         // Calculate forward direction
-        const auto forward = (center - eye).normalize();
-        const auto right = forward.cross_product(up).normalize();
-        const auto up_dir = up.normalize();
+        // const auto forward = (center - eye).normalize();
+        // const auto right = forward.cross_product(up).normalize();
+        // const auto up_dir = up.normalize();
+        //
+        // // Move in camera-local axes
+        // eye += right * delta[0];
+        // eye += up_dir * delta[1];
+        // eye += forward * delta[2];
 
-        // Move in camera-local axes
-        eye += right * delta[0];
-        eye += up_dir * delta[1];
-        eye += forward * delta[2];
-
-        center = eye + forward;
+        eye += direction;
+        // center += direction;
     }
 };
 
@@ -115,7 +128,7 @@ void mouse_callback(GLFWwindow *window, const double xpos, const double ypos) {
     const float rad_yaw = to_rad(global_camera.yaw);
     const float rad_pitch = to_rad(global_camera.pitch);
 
-    const minimc::math::Vector3 direction {
+    const minimc::math::Vector3 direction{
         std::cos(rad_yaw) * std::cos(rad_pitch),
         std::sin(rad_pitch),
         std::sin(rad_yaw) * std::cos(rad_pitch)
@@ -171,10 +184,10 @@ void processInput(GLFWwindow *window) {
 
     // Left and right movement
     if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-        const auto movement = minimc::math::Vector3{-speed, 0.0f, 0.0f};
+        const auto movement = minimc::math::Vector3{speed, 0.0f, 0.0f};
         total_movement += movement;
     } else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-        const auto movement = minimc::math::Vector3{speed, 0.0f, 0.0f};
+        const auto movement = minimc::math::Vector3{-speed, 0.0f, 0.0f};
         total_movement += movement;
     }
 
@@ -187,7 +200,6 @@ void processInput(GLFWwindow *window) {
         total_movement += movement;
     }
 
-    // global_camera.center += total_movement;
     global_camera.update(total_movement);
 }
 
@@ -195,6 +207,7 @@ GLFWwindow *init_glfw() {
     if (!glfwInit()) {
         return nullptr;
     }
+    glfwSetErrorCallback(error_callback);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
@@ -221,7 +234,7 @@ void setup_geometry(const GLint program_id) {
 
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, sizeof(triangle), triangle, GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, triangles.size() * sizeof(float), triangles.data(), GL_STATIC_DRAW);
 
     // Enable layout(location = 0) in vec3 position
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), static_cast<void *>(nullptr));
@@ -237,8 +250,6 @@ void setup_geometry(const GLint program_id) {
 int main(const int argc, char **argv) {
     (void) argc;
     (void) argv;
-
-    glfwSetErrorCallback(error_callback);
 
     const auto window = init_glfw();
     init_glew();
@@ -264,7 +275,7 @@ int main(const int argc, char **argv) {
         update_view(global_program_id);
 
         glBindVertexArray(vao);
-        glDrawArrays(GL_TRIANGLES, 0, sizeof(triangle) / sizeof(triangle[0]));
+        glDrawArrays(GL_TRIANGLES, 0, triangles.size() / 9);
 
         glfwSwapBuffers(window);
         glfwPollEvents();

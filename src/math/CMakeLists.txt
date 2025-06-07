@@ -1,4 +1,4 @@
-target_sources(libmc PRIVATE forward.hh
+target_sources(libmc PRIVATE
         vector.hxx vector.hh
         matrix.hxx matrix.hh
         transform.cc transform.hh)

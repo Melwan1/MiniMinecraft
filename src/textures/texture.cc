@@ -24,14 +24,14 @@ int Texture::get_width() {
 }
 
 int Texture::get_height() {
-    return width_;
+    return height_;
 }
 
 std::vector<float>& Texture::get_pixels() {
     return pixels_;
 }
 
-std::array<float, 3> Texture::get_pixel_at_index(int x, int y) {
+std::array<float, 3> Texture::get_pixel_at_index(int x, int y) const {
     int start_index = 3 * (y * width_ + x);
     return {pixels_[start_index], pixels_[start_index + 1], pixels_[start_index + 2]};
 }

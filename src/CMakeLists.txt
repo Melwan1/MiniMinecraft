@@ -6,4 +6,5 @@ target_sources(libmc PRIVATE
 target_sources(main PRIVATE main.cc)
 
 add_subdirectory(math)
+add_subdirectory(objects)
 add_subdirectory(textures)

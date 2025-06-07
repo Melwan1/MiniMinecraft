@@ -16,9 +16,9 @@ class Texture {
         int get_width();
         int get_height();
         std::vector<float>& get_pixels();
-        std::array<float, 3> get_pixel_at_index(int x, int y);
+        std::array<float, 3> get_pixel_at_index(int x, int y) const;
 
-        std::unique_ptr<Texture> make_texture(const fs::path& texture_ppm_path);
+        static std::unique_ptr<Texture> make_texture(const fs::path& texture_ppm_path);
 
     private:
 
