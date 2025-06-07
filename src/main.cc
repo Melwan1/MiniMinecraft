@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 #include "program.hh"
 #include "shader.hh"
@@ -7,6 +8,7 @@
 #include "math/transform.hh"
 #include "math/matrix.hh"
 #include "objects/cube.hh"
+#include "textures/texture.hh"
 
 // global variables
 
@@ -27,7 +29,19 @@
 //    -0.5f, -0.5f, -1.0f,
 // };
 
-auto triangles = Cube::make_cube_at(minimc::math::Vector3{0, 0, 0});
+//auto triangles = Cube::make_cube_at(minimc::math::Vector3{0, 0, 0});
+std::vector<float> vertices = {
+    // First triangle
+    // Position (x, y, z)       Texture coords (u, v)
+    -0.5f, -0.5f, -1.0f,        0.0f, 0.0f,  // Bottom left
+     0.5f, -0.5f, -1.0f,        1.0f, 0.0f,  // Bottom right
+     0.5f,  0.5f, -1.0f,        1.0f, 1.0f,  // Top right
+    
+    // Second triangle
+    -0.5f, -0.5f, -1.0f,        0.0f, 0.0f,  // Bottom left
+     0.5f,  0.5f, -1.0f,        1.0f, 1.0f,  // Top right
+    -0.5f,  0.5f, -1.0f,        0.0f, 1.0f   // Top left
+}; 
 
 struct Camera {
     minimc::math::Vector3 eye = {0.0f, 0.0f, 1.0f};
@@ -234,16 +248,35 @@ void setup_geometry(const GLint program_id) {
 
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, triangles.size() * sizeof(float), triangles.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
     // Enable layout(location = 0) in vec3 position
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 3 * sizeof(float), static_cast<void *>(nullptr));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void*)(2 * sizeof(float)));
+    glEnableVertexAttribArray(1);
 
     update_view(program_id);
     update_projection(program_id);
 
     // glBindVertexArray(0); // optional: unbind
+}
+
+unsigned int setup_texture(const std::string& texture_name) {
+    unsigned int texture_id;
+    glGenTextures(1, &texture_id);
+    glBindTexture(GL_TEXTURE_2D, texture_id);
+
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+    Texture block_texture("textures/" + texture_name + ".ppm");
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 16, 16, 0, GL_RGB, GL_FLOAT, block_texture.get_pixels().data());
+
+    return texture_id;
 }
 
 
@@ -265,6 +298,8 @@ int main(const int argc, char **argv) {
 
     setup_geometry(program->get_id());
 
+    unsigned int texture_id = setup_texture("grass_block_side");
+
     while (!glfwWindowShouldClose(window)) {
         processInput(window);
 
@@ -274,10 +309,13 @@ int main(const int argc, char **argv) {
 
         update_view(global_program_id);
 
+        glBindTexture(GL_TEXTURE_2D, texture_id);
+
         glBindVertexArray(vao);
-        glDrawArrays(GL_TRIANGLES, 0, triangles.size() / 9);
+        glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 5);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
+    glDeleteTextures(1, &texture_id);
 }

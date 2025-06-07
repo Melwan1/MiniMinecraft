@@ -2,6 +2,9 @@
 
 layout (location = 0) out vec4 output_color;
 
+in vec2 tex_coord;
+uniform sampler2D block_texture;
+
 void main() {
-     output_color = vec4(0.0, 0.0, 1.0, 1.0);
+     output_color = texture(block_texture, tex_coord);
 }

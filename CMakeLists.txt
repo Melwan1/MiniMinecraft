@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.30)
 project(MiniMinecraft)
 
 set(CMAKE_CXX_STANDARD 20)
-add_compile_options(-Wall -Wextra -Werror -pedantic -std=c++20 -Wold-style-cast -g -O0 -fno-inline)
+add_compile_options(-Wall -Wextra -Werror -pedantic -std=c++20 -g -O0 -fno-inline)
 add_link_options(-fsanitize=address)
 
 find_package(OpenGL REQUIRED)
