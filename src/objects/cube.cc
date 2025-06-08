@@ -10,53 +10,53 @@ std::vector<float> Cube::make_cube_at(const minimc::math::Vector3 &start_point) 
     const float cz = start_point[2] + half;
 
     const std::vector<float> cube_vector = {
-        // Front face
-        cx - half, cy - half, cz + half,
-        cx + half, cy - half, cz + half,
-        cx + half, cy + half, cz + half,
-        cx + half, cy + half, cz + half,
-        cx - half, cy + half, cz + half,
-        cx - half, cy - half, cz + half,
+        // Front face&
+        cx - half, cy - half, cz + half, 0.0f, 0.0f,
+        cx + half, cy - half, cz + half, 1.0f, 0.0f,
+        cx + half, cy + half, cz + half, 1.0f, 1.0f,
+        cx + half, cy + half, cz + half, 0.0f, 0.0f,
+        cx - half, cy + half, cz + half, 1.0f, 1.0f,
+        cx - half, cy - half, cz + half, 0.0f, 1.0f,
 
         // Back face
-        cx - half, cy - half, cz - half,
-        cx - half, cy + half, cz - half,
-        cx + half, cy + half, cz - half,
-        cx + half, cy + half, cz - half,
-        cx + half, cy - half, cz - half,
-        cx - half, cy - half, cz - half,
+        cx - half, cy - half, cz - half, 0.0f, 0.0f,
+        cx - half, cy + half, cz - half, 1.0f, 0.0f,
+        cx + half, cy + half, cz - half, 1.0f, 1.0f,
+        cx + half, cy + half, cz - half, 0.0f, 0.0f,
+        cx + half, cy - half, cz - half, 1.0f, 1.0f,
+        cx - half, cy - half, cz - half, 0.0f, 1.0f,
 
         // Left face
-        cx - half, cy - half, cz - half,
-        cx - half, cy - half, cz + half,
-        cx - half, cy + half, cz + half,
-        cx - half, cy + half, cz + half,
-        cx - half, cy + half, cz - half,
-        cx - half, cy - half, cz - half,
+        cx - half, cy - half, cz - half, 0.0f, 0.0f,
+        cx - half, cy - half, cz + half, 1.0f, 0.0f,
+        cx - half, cy + half, cz + half, 1.0f, 1.0f,
+        cx - half, cy + half, cz + half, 0.0f, 0.0f,
+        cx - half, cy + half, cz - half, 1.0f, 1.0f,
+        cx - half, cy - half, cz - half, 0.0f, 1.0f,
 
         // Right face
-        cx + half, cy - half, cz - half,
-        cx + half, cy + half, cz - half,
-        cx + half, cy + half, cz + half,
-        cx + half, cy + half, cz + half,
-        cx + half, cy - half, cz + half,
-        cx + half, cy - half, cz - half,
+        cx + half, cy - half, cz - half, 0.0f, 0.0f,
+        cx + half, cy + half, cz - half, 1.0f, 0.0f,
+        cx + half, cy + half, cz + half, 1.0f, 1.0f,
+        cx + half, cy + half, cz + half, 0.0f, 0.0f,
+        cx + half, cy - half, cz + half, 1.0f, 1.0f,
+        cx + half, cy - half, cz - half, 0.0f, 1.0f,
 
         // Top face
-        cx - half, cy + half, cz - half,
-        cx - half, cy + half, cz + half,
-        cx + half, cy + half, cz + half,
-        cx + half, cy + half, cz + half,
-        cx + half, cy + half, cz - half,
-        cx - half, cy + half, cz - half,
+        cx - half, cy + half, cz - half, 0.0f, 0.0f,
+        cx - half, cy + half, cz + half, 1.0f, 0.0f,
+        cx + half, cy + half, cz + half, 1.0f, 1.0f,
+        cx + half, cy + half, cz + half, 0.0f, 0.0f,
+        cx + half, cy + half, cz - half, 1.0f, 1.0f,
+        cx - half, cy + half, cz - half, 0.0f, 1.0f,
 
         // Bottom face
-        cx - half, cy - half, cz - half,
-        cx + half, cy - half, cz - half,
-        cx + half, cy - half, cz + half,
-        cx + half, cy - half, cz + half,
-        cx - half, cy - half, cz + half,
-        cx - half, cy - half, cz - half,
+        cx - half, cy - half, cz - half, 0.0f, 0.0f,
+        cx + half, cy - half, cz - half, 1.0f, 0.0f,
+        cx + half, cy - half, cz + half, 1.0f, 1.0f,
+        cx + half, cy - half, cz + half, 0.0f, 0.0f,
+        cx - half, cy - half, cz + half, 1.0f, 1.0f,
+        cx - half, cy - half, cz - half, 0.0f, 1.0f,
     };
 
     // auto* cube_ptr = new GLfloat[vector.size()];
