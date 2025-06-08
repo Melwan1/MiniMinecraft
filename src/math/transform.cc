@@ -4,17 +4,30 @@
 #include "vector.hh"
 
 namespace minimc::math {
-    Matrix4 look_at(const Vector3 &eye, const Vector3 &center, const Vector3 &up) {
-        const Vector3 f = -(center - eye).normalize();
+    Matrix4 translation(const Vector3 &direction) {
+        return Matrix4({
+            {1, 0, 0, direction[0]},
+            {0, 1, 0, direction[1]},
+            {0, 0, 1, direction[2]},
+            {0, 0, 0, 1}
+        });
+    }
+
+    Matrix4 look_at(const Vector3 &looking_direction, const Vector3 &up) {
+        const Vector3 f = -(looking_direction).normalize();
         const Vector3 s = f.cross_product(up);
         const Vector3 u = s.cross_product(f);
 
         return {
-            {s[0], s[1], s[2], 0.0f},
-            {u[0], u[1], u[2], 0.0f},
-            {f[0], f[1], f[2], 0.0f},
-            {0.0f, 0.0f, 0.0f, 1.0f}
+                {s[0], s[1], s[2], 0.0f},
+                {u[0], u[1], u[2], 0.0f},
+                {f[0], f[1], f[2], 0.0f},
+                {0.0f, 0.0f, 0.0f, 1.0f}
         };
+    }
+
+    Matrix4 look_at(const Vector3 &eye, const Vector3 &center, const Vector3 &up) {
+        return look_at((center - eye), up);
     }
 
     Matrix4 look_at(const GLfloat &eyeX, const GLfloat &eyeY,
