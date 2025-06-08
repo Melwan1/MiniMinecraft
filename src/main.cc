@@ -30,7 +30,7 @@
 //    -0.5f, -0.5f, -1.0f,
 // };
 
-auto vertices = Cube::make_cube_at(minimc::math::Vector3{0, 0, 0});
+auto vertices = Cube::make_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f).get_vector();
 
 // std::vector<float> vertices = {
 //         // First triangle
@@ -216,6 +216,10 @@ GLFWwindow *init_glfw() {
     glfwSetMouseButtonCallback(window, mouse_button_callback);
 
     glEnable(GL_DEPTH_TEST);
+    // Clockwise backface-culling
+    glEnable(GL_CULL_FACE);
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CW);
 
     return window;
 }
@@ -236,7 +240,7 @@ void setup_geometry(const GLint program_id) {
     // Enable layout(location = 0) in vec3 position
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *) (2 * sizeof(float)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *) (3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
     update_view(program_id);
@@ -257,7 +261,10 @@ unsigned int setup_texture(const std::string &texture_name) {
 
     Texture block_texture("textures/" + texture_name + ".ppm");
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, 16, 16, 0, GL_RGB, GL_FLOAT, block_texture.get_pixels().data());
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, block_texture.get_width(), block_texture.get_height(), 0, GL_RGB, GL_FLOAT,
+                 block_texture.get_pixels().data());
+
+    glGenerateMipmap(GL_TEXTURE_2D);
 
     return texture_id;
 }

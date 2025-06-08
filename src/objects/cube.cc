@@ -2,70 +2,67 @@
 
 #include <vector>
 
-std::vector<float> Cube::make_cube_at(const minimc::math::Vector3 &start_point) {
-    constexpr float half = 0.5f;
+Cube::Cube(const minimc::math::Vector3 position, const float edge_size) : position_{position}, edge_size_{edge_size} {}
 
-    const float cx = start_point[0] + half;
-    const float cy = start_point[1] + half;
-    const float cz = start_point[2] + half;
+std::vector<float> Cube::get_vector() const { return vector_; }
 
-    const std::vector<float> cube_vector = {
-        // Front face&
-        cx - half, cy - half, cz + half, 0.0f, 0.0f,
-        cx + half, cy - half, cz + half, 1.0f, 0.0f,
-        cx + half, cy + half, cz + half, 1.0f, 1.0f,
-        cx + half, cy + half, cz + half, 0.0f, 0.0f,
-        cx - half, cy + half, cz + half, 1.0f, 1.0f,
-        cx - half, cy - half, cz + half, 0.0f, 1.0f,
+void Cube::add_point(const float x, const float y, const float z, const float u, const float v) {
+    vector_.emplace_back(x);
+    vector_.emplace_back(y);
+    vector_.emplace_back(z);
+    vector_.emplace_back(u);
+    vector_.emplace_back(v);
+}
 
-        // Back face
-        cx - half, cy - half, cz - half, 0.0f, 0.0f,
-        cx - half, cy + half, cz - half, 1.0f, 0.0f,
-        cx + half, cy + half, cz - half, 1.0f, 1.0f,
-        cx + half, cy + half, cz - half, 0.0f, 0.0f,
-        cx + half, cy - half, cz - half, 1.0f, 1.0f,
-        cx - half, cy - half, cz - half, 0.0f, 1.0f,
+void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
+                    minimc::math::Vector3 point4) {
+    // Upper-left triangle |/
+    add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f);
+    add_point(point2[0], point2[1], point2[2], 0.0f, 0.0f);
+    add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f);
 
-        // Left face
-        cx - half, cy - half, cz - half, 0.0f, 0.0f,
-        cx - half, cy - half, cz + half, 1.0f, 0.0f,
-        cx - half, cy + half, cz + half, 1.0f, 1.0f,
-        cx - half, cy + half, cz + half, 0.0f, 0.0f,
-        cx - half, cy + half, cz - half, 1.0f, 1.0f,
-        cx - half, cy - half, cz - half, 0.0f, 1.0f,
+    // Lower-right triangle /|
+    add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f);
+    add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f);
+    add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f);
+}
 
-        // Right face
-        cx + half, cy - half, cz - half, 0.0f, 0.0f,
-        cx + half, cy + half, cz - half, 1.0f, 0.0f,
-        cx + half, cy + half, cz + half, 1.0f, 1.0f,
-        cx + half, cy + half, cz + half, 0.0f, 0.0f,
-        cx + half, cy - half, cz + half, 1.0f, 1.0f,
-        cx + half, cy - half, cz - half, 0.0f, 1.0f,
+Cube Cube::make_cube_at(const minimc::math::Vector3 &position, const float edge_size) {
+    Cube cube(position, edge_size);
 
-        // Top face
-        cx - half, cy + half, cz - half, 0.0f, 0.0f,
-        cx - half, cy + half, cz + half, 1.0f, 0.0f,
-        cx + half, cy + half, cz + half, 1.0f, 1.0f,
-        cx + half, cy + half, cz + half, 0.0f, 0.0f,
-        cx + half, cy + half, cz - half, 1.0f, 1.0f,
-        cx - half, cy + half, cz - half, 0.0f, 1.0f,
+    const float l = edge_size;
+    // +x is right
+    const float x = position[0];
+    // +y is up
+    const float y = position[1];
+    // -z is front
+    const float z = position[2];
 
-        // Bottom face
-        cx - half, cy - half, cz - half, 0.0f, 0.0f,
-        cx + half, cy - half, cz - half, 1.0f, 0.0f,
-        cx + half, cy - half, cz + half, 1.0f, 1.0f,
-        cx + half, cy - half, cz + half, 0.0f, 0.0f,
-        cx - half, cy - half, cz + half, 1.0f, 1.0f,
-        cx - half, cy - half, cz - half, 0.0f, 1.0f,
-    };
+    // Clock-wise order for triangle vertices for backface-culling
 
-    // auto* cube_ptr = new GLfloat[vector.size()];
-    //
-    // for (unsigned i = 0; i < vector.size(); i++) {
-    //     cube_ptr[i] = vector[i];
-    //     std::cout << cube_ptr[i] << " ";
-    // }
-    // std::cout << std::endl;
+    // Front face (facing +Z)
+    cube.add_face(minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x, y + l, z},
+                  minimc::math::Vector3{x + l, y + l, z}, minimc::math::Vector3{x + l, y, z});
 
-    return cube_vector;
+    // Back face (facing -Z)
+    cube.add_face(minimc::math::Vector3{x + l, y, z + l}, minimc::math::Vector3{x + l, y + l, z + l},
+                  minimc::math::Vector3{x, y + l, z + l}, minimc::math::Vector3{x, y, z + l});
+
+    // Left face (facing -X)
+    cube.add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y + l, z + l},
+                  minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y, z});
+
+    // Right face (facing +X)
+    cube.add_face(minimc::math::Vector3{x + l, y, z}, minimc::math::Vector3{x + l, y + l, z},
+                  minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y, z + l});
+
+    // Top face (facing +Y)
+    cube.add_face(minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y + l, z + l},
+                  minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y + l, z});
+
+    // Bottom face (facing -Y)
+    cube.add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y, z},
+                  minimc::math::Vector3{x + l, y, z}, minimc::math::Vector3{x + l, y, z + l});
+
+    return cube;
 }

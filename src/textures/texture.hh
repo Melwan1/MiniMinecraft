@@ -24,5 +24,6 @@ class Texture {
 
         int width_;
         int height_;
+        int color_max_bytes_;
         std::vector<float> pixels_;
 };

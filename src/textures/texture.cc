@@ -10,12 +10,19 @@ Texture::Texture(const fs::path& texture_ppm_path)
     ifs >> element;
     ifs >> width_;
     ifs >> height_;
-    ifs >> element;
+    ifs >> color_max_bytes_;
     pixels_.resize(width_ * height_ * 3);
-    char pixel_color;
+
+    // Skip the single whitespace character after the header
+    ifs.ignore(1);
+
+    pixels_.resize(width_ * height_ * 3);
+
+    // For P6 format, read binary data
     for (int index = 0; index < width_ * height_ * 3; index++) {
-        ifs >> pixel_color;
-        pixels_[index] = static_cast<float>(pixel_color);
+        unsigned char pixel_byte;
+        ifs.read(reinterpret_cast<char*>(&pixel_byte), 1);
+        pixels_[index] = static_cast<float>(pixel_byte) / color_max_bytes_;
     }
 }
 
