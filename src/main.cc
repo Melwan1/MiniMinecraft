@@ -30,7 +30,9 @@
 //    -0.5f, -0.5f, -1.0f,
 // };
 
-auto vertices = Cube::make_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f).get_vector();
+Cube cubes = Cube::make_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f).add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f);
+
+auto vertices = cubes.get_vector();
 
 // std::vector<float> vertices = {
 //         // First triangle

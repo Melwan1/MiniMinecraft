@@ -27,9 +27,7 @@ void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, 
     add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f);
 }
 
-Cube Cube::make_cube_at(const minimc::math::Vector3 &position, const float edge_size) {
-    Cube cube(position, edge_size);
-
+Cube Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_size) {
     const float l = edge_size;
     // +x is right
     const float x = position[0];
@@ -41,28 +39,36 @@ Cube Cube::make_cube_at(const minimc::math::Vector3 &position, const float edge_
     // Clock-wise order for triangle vertices for backface-culling
 
     // Front face (facing +Z)
-    cube.add_face(minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x, y + l, z},
-                  minimc::math::Vector3{x + l, y + l, z}, minimc::math::Vector3{x + l, y, z});
+    add_face(minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x + l, y + l, z},
+             minimc::math::Vector3{x + l, y, z});
 
     // Back face (facing -Z)
-    cube.add_face(minimc::math::Vector3{x + l, y, z + l}, minimc::math::Vector3{x + l, y + l, z + l},
-                  minimc::math::Vector3{x, y + l, z + l}, minimc::math::Vector3{x, y, z + l});
+    add_face(minimc::math::Vector3{x + l, y, z + l}, minimc::math::Vector3{x + l, y + l, z + l},
+             minimc::math::Vector3{x, y + l, z + l}, minimc::math::Vector3{x, y, z + l});
 
     // Left face (facing -X)
-    cube.add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y + l, z + l},
-                  minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y, z});
+    add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y + l, z + l},
+             minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y, z});
 
     // Right face (facing +X)
-    cube.add_face(minimc::math::Vector3{x + l, y, z}, minimc::math::Vector3{x + l, y + l, z},
-                  minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y, z + l});
+    add_face(minimc::math::Vector3{x + l, y, z}, minimc::math::Vector3{x + l, y + l, z},
+             minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y, z + l});
 
     // Top face (facing +Y)
-    cube.add_face(minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y + l, z + l},
-                  minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y + l, z});
+    add_face(minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y + l, z + l},
+             minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y + l, z});
 
     // Bottom face (facing -Y)
-    cube.add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y, z},
-                  minimc::math::Vector3{x + l, y, z}, minimc::math::Vector3{x + l, y, z + l});
+    add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x + l, y, z},
+             minimc::math::Vector3{x + l, y, z + l});
+
+    return *this;
+}
+
+Cube Cube::make_cube_at(const minimc::math::Vector3 &position, const float edge_size) {
+    Cube cube(position, edge_size);
+
+    cube.add_cube_at(position, edge_size);
 
     return cube;
 }
