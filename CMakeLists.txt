@@ -38,5 +38,6 @@ target_include_directories(libmc PUBLIC ${OPENGL_INCLUDE_DIRS} ${GLUT_INCLUDE_DI
 
 add_executable(main)
 target_link_libraries(main PUBLIC ${OPENGL_LIBRARIES} ${GLEW_LIBRARY} ${GLFW_TARGET} ${GLUT_LIBRARY} libmc)
+target_include_directories(main PUBLIC src)
 
 add_subdirectory(src)
