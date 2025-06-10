@@ -9,6 +9,7 @@
 #include "math/matrix.hh"
 #include "math/transform.hh"
 #include "objects/cube.hh"
+#include "textures/texture_manager.hh"
 #include "textures/texture.hh"
 
 Cube cubes = Cube::make_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f).add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f);
@@ -19,6 +20,7 @@ minimc::Mouse global_mouse;
 minimc::Camera global_camera;
 GLuint vao, vbo;
 GLint global_program_id;
+
 
 // callbacks
 
@@ -219,27 +221,6 @@ void setup_geometry(const GLint program_id) {
     // glBindVertexArray(0); // optional: unbind
 }
 
-unsigned int setup_texture(const std::string &texture_name) {
-    unsigned int texture_id;
-    glGenTextures(1, &texture_id);
-    glBindTexture(GL_TEXTURE_2D, texture_id);
-
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    Texture block_texture("textures/" + texture_name + ".ppm");
-
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, block_texture.get_width(), block_texture.get_height(), 0, GL_RGB, GL_FLOAT,
-                 block_texture.get_pixels().data());
-
-    glGenerateMipmap(GL_TEXTURE_2D);
-
-    return texture_id;
-}
-
-
 int main(const int argc, char **argv) {
     (void) argc;
     (void) argv;
@@ -257,8 +238,12 @@ int main(const int argc, char **argv) {
     program->use();
 
     setup_geometry(program->get_id());
+    std::cout << "1\n";
+    TextureManager texture_manager("textures/");
+    std::cout << "2\n";
 
-    unsigned int texture_id = setup_texture("grass_block_side");
+    unsigned int texture_id = texture_manager.get_texture_id("grass_block_side");
+    //glGenerateMipmap(GL_TEXTURE_2D);
 
     while (!glfwWindowShouldClose(window)) {
         if (global_mouse.focused == false) {

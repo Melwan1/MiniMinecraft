@@ -2,11 +2,16 @@
 
 #include <string>
 #include <fstream>
+#include <iostream>
+#include <exception>
 
 Texture::Texture(const fs::path& texture_ppm_path)
 {
     std::string element;
     std::ifstream ifs(texture_ppm_path);
+    if (!ifs.is_open()) {
+        throw std::runtime_error("the ppm file " + texture_ppm_path.string() + " could not be opened.");
+    }
     ifs >> element;
     ifs >> width_;
     ifs >> height_;
