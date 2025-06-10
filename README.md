@@ -2,6 +2,8 @@
 
 ## Textures
 
+The official textures can be found at `https://mcasset.cloud/1.21.5/assets/minecraft/textures/block/`.
+
 ### Convert PNG textures to PPM
 
 We can use `magick`:
