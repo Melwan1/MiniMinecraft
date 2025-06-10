@@ -1,0 +1,21 @@
+# MiniMinecraft
+
+## Textures
+
+### Convert PNG textures to PPM
+
+We can use `magick`:
+
+```bash
+magick <texture_name>.png -size 16x16 <texture_name>.ppm
+```
+
+### Tinting a grayscale texture
+
+We can also use `magick`:
+
+```bash
+magick <grayscale_texture>.ppm -fill <color> -tint 100 <colored_texture>.ppm
+```
+
+The `color` attribute must have a RGB format like `"#8DB655"`.
