@@ -11,41 +11,9 @@
 #include "objects/cube.hh"
 #include "textures/texture.hh"
 
-// global variables
-
-// constexpr GLfloat triangles[] = {
-//     // Triangle 1
-//     0.0f,  0.5f, -1.0f,
-//    -0.5f, -0.5f, -1.0f,
-//     0.5f, -0.5f, -1.0f,
-//
-//    // Triangle 2 (to the right)
-//     1.0f,  0.5f, -1.0f,
-//     0.5f, -0.5f, -1.0f,
-//     1.5f, -0.5f, -1.0f,
-//
-//    // Triangle 3 (to the left)
-//    -1.0f,  0.5f, -1.0f,
-//    -1.5f, -0.5f, -1.0f,
-//    -0.5f, -0.5f, -1.0f,
-// };
-
 Cube cubes = Cube::make_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f).add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f);
 
 auto vertices = cubes.get_vector();
-
-// std::vector<float> vertices = {
-//         // First triangle
-//         // Position (x, y, z)       Texture coords (u, v)
-//         -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, // Bottom left
-//         0.5f, -0.5f, -1.0f, 1.0f, 0.0f, // Bottom right
-//         0.5f, 0.5f, -1.0f, 1.0f, 1.0f, // Top right
-//
-//         // Second triangle
-//         -0.5f, -0.5f, -1.0f, 0.0f, 0.0f, // Bottom left
-//         0.5f, 0.5f, -1.0f, 1.0f, 1.0f, // Top right
-//         -0.5f, 0.5f, -1.0f, 0.0f, 1.0f // Top left
-// };
 
 minimc::Mouse global_mouse;
 minimc::Camera global_camera;

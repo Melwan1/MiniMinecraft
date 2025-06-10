@@ -2,7 +2,7 @@
 
 #include <vector>
 
-Cube::Cube(const minimc::math::Vector3 position, const float edge_size) : position_{position}, edge_size_{edge_size} {}
+Cube::Cube(const minimc::math::Vector3 position /*, const float edge_size */) : position_{position} /*, edge_size_{edge_size} */ {}
 
 std::vector<float> Cube::get_vector() const { return vector_; }
 
@@ -66,7 +66,7 @@ Cube Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_s
 }
 
 Cube Cube::make_cube_at(const minimc::math::Vector3 &position, const float edge_size) {
-    Cube cube(position, edge_size);
+    Cube cube(position /*, edge_size */);
 
     cube.add_cube_at(position, edge_size);
 
