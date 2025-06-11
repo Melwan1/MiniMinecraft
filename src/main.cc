@@ -180,7 +180,14 @@ GLFWwindow *init_glfw() {
     glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, 3);
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
+
+    // For Fullscreen
+    // GLFWmonitor* primaryMonitor = glfwGetPrimaryMonitor();
+    // const GLFWvidmode* mode = glfwGetVideoMode(primaryMonitor);
+    // GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primaryMonitor, nullptr);
+
     GLFWwindow *window = glfwCreateWindow(1920, 1080, "GLFW Window - MiniMC", nullptr, nullptr);
+
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
     glfwSetCursorPosCallback(window, mouse_cursor_callback);
@@ -251,17 +258,13 @@ int main(const int argc, char **argv) {
     // glGenerateMipmap(GL_TEXTURE_2D);
 
     TextureArray texture_array = TextureArray(16, 16);
-    const int texture_array_id = texture_array.load_directory("textures/");
-
-    glBindTexture(GL_TEXTURE_2D_ARRAY, texture_array_id);
-
+    texture_array.load_directory("textures/");
 
     Cube cubes = Cube(texture_array.get_texture_id_map());
 
     cubes.add_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f, "grass");
     cubes.add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f, "dirt");
     cubes.add_cube_at(minimc::math::Vector3{2, -3, -1}, 0.5f, "moss");
-
 
     vertices = cubes.get_vector();
 
@@ -288,5 +291,5 @@ int main(const int argc, char **argv) {
         glfwPollEvents();
     }
 
-    // glDeleteTextures(1, &texture_array_id);
+    // glDeleteTextures(1, &texture_id);
 }
