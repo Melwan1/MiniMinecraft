@@ -20,7 +20,7 @@ bool Program::get_link_status() const {
     return link_status_;
 }
 
-unsigned int Program::get_id() const {
+int Program::get_id() const {
     return id_;
 }
 

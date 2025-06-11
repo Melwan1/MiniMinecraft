@@ -55,14 +55,14 @@ int TextureArray::load() {
     unsigned int texture_array_id;
     glGenTextures(1, &texture_array_id);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture_array_id);
-    glTexStorage3D(GL_TEXTURE_2D_ARRAY, 0, GL_RGB, width_, height_, texture_number_);
+    glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGB32F, width_, height_, texture_number_);
 
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 
-    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, width_, height_, texture_number_, GL_RGB, GL_UNSIGNED_BYTE,
+    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, width_, height_, texture_number_, GL_RGB, GL_FLOAT,
                     pixels_.data());
 
     texture_array_id_ = texture_array_id;
@@ -101,9 +101,7 @@ int TextureArray::load_directory(const std::string &texture_folder_path) {
 
 TextureArray::TextureArray(const int width, const int weight) : width_(width), height_(weight) {}
 
-TextureArray::texture_id_map TextureArray::get_texture_id_map() const {
-    return texture_id_map_;
-}
+TextureArray::texture_id_map TextureArray::get_texture_id_map() const { return texture_id_map_; }
 
 int TextureArray::get_width() const { return width_; }
 

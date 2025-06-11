@@ -34,7 +34,7 @@ void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, 
     add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_index);
 }
 
-void Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_size, const std::string cube_type) {
+void Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_size, const std::string &cube_type) {
     const float l = edge_size;
     // +x is right
     const float x = position[0];
