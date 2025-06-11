@@ -2,20 +2,13 @@
 
 #include <vector>
 
-std::vector<float> Cube::get_vector() const { return vector_; }
+std::vector<Vertex> Cube::get_vector() const { return vector_; }
 
 Cube::Cube(const texture_id_map &map) : look_up_texture_ids_(map) {}
 
 void Cube::add_point(const float x, const float y, const float z, const float u, const float v,
-                     const float texture_index) {
-    vector_.emplace_back(x);
-    vector_.emplace_back(y);
-    vector_.emplace_back(z);
-
-    vector_.emplace_back(u);
-    vector_.emplace_back(v);
-
-    vector_.emplace_back(texture_index);
+                     const int texture_index) {
+    vector_.emplace_back(x, y, z, u, v, texture_index);
 }
 
 void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
@@ -41,7 +34,7 @@ void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, 
     add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_index);
 }
 
-Cube Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_size, const std::string cube_type) {
+void Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_size, const std::string cube_type) {
     const float l = edge_size;
     // +x is right
     const float x = position[0];
@@ -75,6 +68,4 @@ Cube Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_s
     // Bottom face (facing -Y)
     add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x + l, y, z},
              minimc::math::Vector3{x + l, y, z + l}, cube_type, "bottom");
-
-    return *this;
 }

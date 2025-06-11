@@ -5,6 +5,7 @@
 #include "camera.hh"
 #include "program.hh"
 #include "shader.hh"
+#include "vertex.hh"
 
 #include "math/matrix.hh"
 #include "math/transform.hh"
@@ -14,7 +15,7 @@
 #include "textures/texture_manager.hh"
 
 
-std::vector<float> vertices;
+std::vector<Vertex> vertices;
 
 minimc::Mouse global_mouse;
 minimc::Camera global_camera;
@@ -207,15 +208,15 @@ void setup_geometry(const GLint program_id) {
 
     glBindVertexArray(vao);
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW);
 
     // Enable layout(location = 0) in vec3 position
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), static_cast<void *>(nullptr));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *) (3 * sizeof(float)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *) (5 * sizeof(float)));
-    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 1, GL_INT, GL_FALSE, sizeof(Vertex), (void *) (5 * sizeof(float)));
+    glEnableVertexAttribArray(2);
 
     update_view(program_id);
     update_projection(program_id);
@@ -275,7 +276,7 @@ int main(const int argc, char **argv) {
         update_view(global_program_id);
 
         glBindVertexArray(vao);
-        glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 6);
+        glDrawArrays(GL_TRIANGLES, 0, vertices.size());
 
         glfwSwapBuffers(window);
         glfwPollEvents();
