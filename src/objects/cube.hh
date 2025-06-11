@@ -1,24 +1,32 @@
 #pragma once
 
+#include <GL/glew.h>
+#include <map>
 #include <vector>
 
 #include "math/vector.hh"
 
-class Cube {
-private:
-    minimc::math::Vector3 position_;
-    //float edge_size_;
-    std::vector<float> vector_ = {};
+static std::map<std::string, std::map<std::string, std::vector<std::string>>> look_up_texture_paths = {
+        {"grass_block_top_plains", {{"grass", {"top"}}}},
+        {"grass_block_side", {{"grass", {"side"}}}},
+        {"dirt", {{"grass", {"bottom"}}, {"dirt", {"top", "bottom", "side"}}}}};
 
+class Cube {
 public:
+    using texture_id_map = std::map<std::string, std::map<std::string, int>>;
+
     std::vector<float> get_vector() const;
 
-    Cube(minimc::math::Vector3 position /*, float edge_size */);
+    Cube(const texture_id_map &map);
 
-    void add_point(float x, float y, float z, float u, float v);
+    void add_point(float x, float y, float z, float u, float v, float texture_index);
     void add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
-                  minimc::math::Vector3 point4);
-    Cube add_cube_at(const minimc::math::Vector3 &position, float edge_size);
+                  minimc::math::Vector3 point4, const std::string &cube_type, std::string face_type);
+    Cube add_cube_at(const minimc::math::Vector3 &position, float edge_size, std::string cube_type);
 
-    static Cube make_cube_at(const minimc::math::Vector3 &position, float edge_size);
+private:
+    texture_id_map look_up_texture_ids_ = {};
+    minimc::math::Vector3 position_;
+    // float edge_size_;
+    std::vector<float> vector_ = {};
 };

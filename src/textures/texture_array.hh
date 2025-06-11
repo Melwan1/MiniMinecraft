@@ -1,0 +1,42 @@
+#pragma once
+
+
+#include <array>
+#include <filesystem>
+#include <map>
+#include <memory>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+class TextureArray {
+
+public:
+    using texture_id_map = std::map<std::string, std::map<std::string, int>>;
+
+    TextureArray(int width, int weight);
+    int get_width() const;
+    int get_height() const;
+    int get_texture_number() const;
+    int get_texture_id(const std::string &texture_name);
+
+    int add_texture(const fs::path &texture_ppm_path);
+    int load();
+    int load_directory(const std::string &texture_folder_path);
+    texture_id_map get_texture_id_map() const;
+
+    std::vector<float> &get_pixels();
+
+private:
+    std::map<const std::string, unsigned int> texture_map_;
+    const fs::path texture_folder_path_;
+
+    int width_ = 16;
+    int height_ = 16;
+
+    int texture_number_ = 0;
+    int texture_array_id_;
+    texture_id_map texture_id_map_;
+
+    std::vector<float> pixels_;
+};

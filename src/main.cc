@@ -9,12 +9,12 @@
 #include "math/matrix.hh"
 #include "math/transform.hh"
 #include "objects/cube.hh"
-#include "textures/texture_manager.hh"
 #include "textures/texture.hh"
+#include "textures/texture_array.hh"
+#include "textures/texture_manager.hh"
 
-Cube cubes = Cube::make_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f).add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f);
 
-auto vertices = cubes.get_vector();
+std::vector<float> vertices;
 
 minimc::Mouse global_mouse;
 minimc::Camera global_camera;
@@ -210,9 +210,11 @@ void setup_geometry(const GLint program_id) {
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
     // Enable layout(location = 0) in vec3 position
-    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 5 * sizeof(float), static_cast<void *>(nullptr));
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 5 * sizeof(float), (void *) (3 * sizeof(float)));
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *) (3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glVertexAttribPointer(2, 1, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void *) (5 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
     update_view(program_id);
@@ -237,13 +239,26 @@ int main(const int argc, char **argv) {
     global_program_id = program->get_id();
     program->use();
 
-    setup_geometry(program->get_id());
-    std::cout << "1\n";
-    TextureManager texture_manager("textures/");
-    std::cout << "2\n";
+    // std::cout << "1\n";
+    // TextureManager texture_manager("textures/");
+    // std::cout << "2\n";
+    // unsigned int texture_id = texture_manager.get_texture_id("grass_block_side");
+    // glGenerateMipmap(GL_TEXTURE_2D);
 
-    unsigned int texture_id = texture_manager.get_texture_id("grass_block_side");
-    //glGenerateMipmap(GL_TEXTURE_2D);
+    TextureArray texture_array = TextureArray(16, 16);
+    const int texture_array_id = texture_array.load_directory("textures/");
+
+    glBindTexture(GL_TEXTURE_2D_ARRAY, texture_array_id);
+
+
+    Cube cubes = Cube(texture_array.get_texture_id_map());
+
+    cubes.add_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f, "grass");
+    cubes.add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f, "dirt");
+
+    vertices = cubes.get_vector();
+
+    setup_geometry(program->get_id());
 
     while (!glfwWindowShouldClose(window)) {
         if (global_mouse.focused == false) {
@@ -259,14 +274,12 @@ int main(const int argc, char **argv) {
 
         update_view(global_program_id);
 
-        glBindTexture(GL_TEXTURE_2D, texture_id);
-
         glBindVertexArray(vao);
-        glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 5);
+        glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 6);
 
         glfwSwapBuffers(window);
         glfwPollEvents();
     }
 
-    glDeleteTextures(1, &texture_id);
+    // glDeleteTextures(1, &texture_array_id);
 }

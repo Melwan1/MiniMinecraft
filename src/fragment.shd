@@ -3,8 +3,9 @@
 layout (location = 0) out vec4 output_color;
 
 in vec2 uv;
-uniform sampler2D block_texture;
+uniform sampler2DArray block_texture;
+in float texture_index;
 
 void main() {
-     output_color = texture(block_texture, uv);
+     output_color = texture(block_texture, vec3(uv, texture_index));
 }
