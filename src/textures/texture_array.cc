@@ -80,10 +80,8 @@ int TextureArray::load_directory(const std::string &texture_folder_path) {
 
             std::cout << texture_name << std::endl;
 
-            for (auto look_up_texture_path: look_up_texture_paths[texture_name]) {
-                std::string cube_type = look_up_texture_path.first;
-
-                for (auto face_type: look_up_texture_path.second) {
+            for (const auto &[cube_type, face_types]: look_up_texture_paths[texture_name]) {
+                for (const auto &face_type: face_types) {
 
                     if (!texture_id_map_.contains(cube_type)) {
                         texture_id_map_[cube_type] = {};

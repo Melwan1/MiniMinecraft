@@ -210,12 +210,16 @@ void setup_geometry(const GLint program_id) {
     glBindBuffer(GL_ARRAY_BUFFER, vbo);
     glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW);
 
-    // Enable layout(location = 0) in vec3 position
+    // vec3 float position
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
+
+    // vec2 float uv
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
     glEnableVertexAttribArray(1);
-    glVertexAttribPointer(2, 1, GL_INT, GL_FALSE, sizeof(Vertex), (void *) (5 * sizeof(float)));
+
+    // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
+    glVertexAttribIPointer(2, 1, GL_INT, sizeof(Vertex), (void*)(5 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
     update_view(program_id);
@@ -256,6 +260,8 @@ int main(const int argc, char **argv) {
 
     cubes.add_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f, "grass");
     cubes.add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f, "dirt");
+    cubes.add_cube_at(minimc::math::Vector3{2, -3, -1}, 0.5f, "moss");
+
 
     vertices = cubes.get_vector();
 

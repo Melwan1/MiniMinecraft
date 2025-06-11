@@ -8,8 +8,8 @@
 #include "vertex.hh"
 
 static std::map<std::string, std::map<std::string, std::vector<std::string>>> look_up_texture_paths = {
-        {"grass_block_top", {{"grass", {"top"}}}},
-        // {"grass_block_top_plains", {{"grass", {"top"}}}},
+        // {"grass_block_top", {{"grass", {"top"}}}},
+        {"grass_block_top_plains", {{"grass", {"top"}}, {"moss", {"top", "bottom", "side"}}}},
         {"grass_block_side", {{"grass", {"side"}}}},
         {"dirt", {{"grass", {"bottom"}}, {"dirt", {"top", "bottom", "side"}}}}};
 
