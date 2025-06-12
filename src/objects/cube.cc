@@ -8,7 +8,7 @@ Cube::Cube(const texture_id_map &map) : look_up_texture_ids_(map) {}
 
 void Cube::add_point(const float x, const float y, const float z, const float u, const float v,
                      const int texture_index) {
-    vector_.emplace_back(x, y, z, u, v, texture_index);
+    vector_.emplace_back(x, y, z, u, v, texture_index, id_);
 }
 
 void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
@@ -19,7 +19,12 @@ void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, 
         }
     }
 
-    const int texture_index = look_up_texture_ids_[cube_type][face_type];
+    int texture_index;
+    if (cube_type.empty() && face_type.empty()) {
+        texture_index = 0;
+    } else {
+        texture_index = look_up_texture_ids_[cube_type][face_type];
+    }
 
     std::cout << cube_type << " " << face_type << " " << texture_index << std::endl;
 
@@ -68,4 +73,6 @@ void Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_s
     // Bottom face (facing -Y)
     add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x + l, y, z},
              minimc::math::Vector3{x + l, y, z + l}, cube_type, "bottom");
+
+    id_++;
 }

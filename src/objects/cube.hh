@@ -30,4 +30,5 @@ private:
     texture_id_map look_up_texture_ids_ = {};
     minimc::math::Vector3 position_;
     std::vector<Vertex> vector_ = {};
+    int id_ = 1;
 };

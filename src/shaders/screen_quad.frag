@@ -2,11 +2,12 @@
 
 layout (location = 0) out vec4 output_color;
 
-uniform sampler2DArray block_texture;
+uniform sampler2D screen_texture;
 
 in vec2 uv;
 flat in int texture_index;
+flat in int object_id;
 
 void main() {
-     output_color = texture(block_texture, vec3(uv, texture_index));
+    output_color = texture(screen_texture, uv);
 }

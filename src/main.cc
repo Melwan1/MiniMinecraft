@@ -14,12 +14,17 @@
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
 
+GLint window_width = 1920;
+GLint window_height = 1080;
 
 std::vector<Vertex> vertices;
+std::vector<Vertex> quad_vertices;
 
 minimc::Mouse global_mouse;
 minimc::Camera global_camera;
 GLuint vao, vbo;
+GLuint screen_quad_vao, screen_quad_vbo;
+GLuint fbo, fbo_texture_id, fbo_depth_id, fbo_picking_id;
 GLint global_program_id;
 
 
@@ -27,7 +32,11 @@ GLint global_program_id;
 
 void error_callback(int, const char *description) { std::cerr << "GLFW Error: " << description << "\n"; }
 
-void framebuffer_size_callback(GLFWwindow *, int width, int height) { glViewport(0, 0, width, height); }
+void framebuffer_size_callback(GLFWwindow *, int width, int height) {
+    glViewport(0, 0, width, height);
+    window_width = width;
+    window_height = height;
+}
 
 void update_view(const GLint program_id) {
     const minimc::math::Matrix4 look_at = minimc::math::look_at(global_camera.looking_direction, global_camera.up);
@@ -184,9 +193,10 @@ GLFWwindow *init_glfw() {
     // For Fullscreen
     // GLFWmonitor* primaryMonitor = glfwGetPrimaryMonitor();
     // const GLFWvidmode* mode = glfwGetVideoMode(primaryMonitor);
-    // GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primaryMonitor, nullptr);
+    // GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primaryMonitor,
+    // nullptr);
 
-    GLFWwindow *window = glfwCreateWindow(1920, 1080, "GLFW Window - MiniMC", nullptr, nullptr);
+    GLFWwindow *window = glfwCreateWindow(window_width, window_height, "GLFW Window - MiniMC", nullptr, nullptr);
 
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
@@ -206,8 +216,49 @@ GLFWwindow *init_glfw() {
 
 bool init_glew() { return (glewInit() == GLEW_OK); };
 
+void setup_fbo() {
+    glGenFramebuffers(1, &fbo);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
 
-void setup_geometry(const GLint program_id) {
+    // Create color attachment (RGBA8 or something)
+    glGenTextures(1, &fbo_texture_id);
+    glBindTexture(GL_TEXTURE_2D, fbo_texture_id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width, window_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fbo_texture_id, 0);
+
+    // Create depth renderbuffer
+    glGenRenderbuffers(1, &fbo_depth_id);
+    glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth_id);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, window_width, window_height);
+    glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth_id);
+
+    // Create picking id texture
+    glGenTextures(1, &fbo_picking_id);
+    glBindTexture(GL_TEXTURE_2D, fbo_picking_id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32I, window_width, window_height, 0, GL_RED_INTEGER, GL_INT, nullptr);
+    glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, fbo_picking_id, 0);
+
+    constexpr GLenum drawBuffers[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
+    glDrawBuffers(2, drawBuffers);
+
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+        std::cerr << "FBO setup failed!" << std::endl;
+    }
+
+    glBindFramebuffer(GL_FRAMEBUFFER, 0); // unbind
+}
+
+void update_fbo_window() {
+    glBindTexture(GL_TEXTURE_2D, fbo_texture_id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, window_width, window_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    // Similarly for the picking attachment:
+    glBindTexture(GL_TEXTURE_2D, fbo_picking_id);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32I, window_width, window_height, 0, GL_RED_INTEGER, GL_INT, nullptr);
+}
+
+void setup_vbo(const GLint program_id) {
     glGenVertexArrays(1, &vao);
     glBindVertexArray(vao);
 
@@ -226,13 +277,46 @@ void setup_geometry(const GLint program_id) {
     glEnableVertexAttribArray(1);
 
     // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
-    glVertexAttribIPointer(2, 1, GL_INT, sizeof(Vertex), (void*)(5 * sizeof(float)));
+    glVertexAttribIPointer(2, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float)));
     glEnableVertexAttribArray(2);
+
+    // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
+    glVertexAttribIPointer(3, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float) + sizeof(int)));
+    glEnableVertexAttribArray(3);
 
     update_view(program_id);
     update_projection(program_id);
 
-    // glBindVertexArray(0); // optional: unbind
+    glBindVertexArray(0); // optional: unbind
+}
+
+void setup_screen_quad_vbo() {
+    glGenVertexArrays(1, &screen_quad_vao);
+    glBindVertexArray(screen_quad_vao);
+
+    glGenBuffers(1, &screen_quad_vbo);
+
+    glBindVertexArray(screen_quad_vao);
+    glBindBuffer(GL_ARRAY_BUFFER, screen_quad_vbo);
+    glBufferData(GL_ARRAY_BUFFER, quad_vertices.size() * sizeof(Vertex), quad_vertices.data(), GL_STATIC_DRAW);
+
+    // vec3 float position
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), static_cast<void *>(nullptr));
+    glEnableVertexAttribArray(0);
+
+    // vec2 float uv
+    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+
+    // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
+    glVertexAttribIPointer(2, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float)));
+    glEnableVertexAttribArray(2);
+
+    // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
+    glVertexAttribIPointer(3, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float) + sizeof(int)));
+    glEnableVertexAttribArray(3);
+
+    glBindVertexArray(0); // optional: unbind
 }
 
 int main(const int argc, char **argv) {
@@ -242,14 +326,24 @@ int main(const int argc, char **argv) {
     const auto window = init_glfw();
     init_glew();
 
-    auto shaders = std::vector<std::unique_ptr<Shader>>();
+    // Render Program
+    auto render_shaders = std::vector<std::unique_ptr<Shader>>();
+    render_shaders.emplace_back(Shader::make_shader(GL_VERTEX_SHADER, "src/shaders/render.vert"));
+    render_shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/shaders/render.frag"));
 
-    shaders.emplace_back(Shader::make_shader(GL_VERTEX_SHADER, "src/vertex.shd"));
-    shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/fragment.shd"));
-
-    const auto program = Program::make_program(shaders);
+    const auto program = Program::make_program(render_shaders);
     global_program_id = program->get_id();
     program->use();
+
+    // Set up the Frame Buffer Object
+    setup_fbo();
+
+    // Screen Quad Render Program used after the FBO
+    auto screen_shaders = std::vector<std::unique_ptr<Shader>>();
+    screen_shaders.emplace_back(Shader::make_shader(GL_VERTEX_SHADER, "src/shaders/screen_quad.vert"));
+    screen_shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/shaders/screen_quad.frag"));
+
+    const auto screen_program = Program::make_program(screen_shaders);
 
     // std::cout << "1\n";
     // TextureManager texture_manager("textures/");
@@ -260,6 +354,8 @@ int main(const int argc, char **argv) {
     TextureArray texture_array = TextureArray(16, 16);
     texture_array.load_directory("textures/");
 
+
+    // Generate cubes
     Cube cubes = Cube(texture_array.get_texture_id_map());
 
     cubes.add_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f, "grass");
@@ -268,7 +364,19 @@ int main(const int argc, char **argv) {
 
     vertices = cubes.get_vector();
 
-    setup_geometry(program->get_id());
+    // Set up VBO for cubes
+    setup_vbo(program->get_id());
+
+    // Generate quad with 2 triangles
+    Cube quad = Cube(texture_array.get_texture_id_map());
+
+    quad.add_face({-1,  1, 0}, {-1, -1, 0}, {1, -1, 0}, {1,  1, 0}, "", "");
+
+    quad_vertices = quad.get_vector();
+
+    // Set up VBO for quad
+    setup_screen_quad_vbo();
+
 
     while (!glfwWindowShouldClose(window)) {
         if (global_mouse.focused == false) {
@@ -277,15 +385,56 @@ int main(const int argc, char **argv) {
         }
 
         process_constant_input(window);
-
-        // background color
-        glClearColor(0.5f, 0.1f, 0.5f, 1.0f);
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
         update_view(global_program_id);
 
         glBindVertexArray(vao);
+
+
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        update_fbo_window();
+        glViewport(0, 0, window_width, window_height); // optional but recommended
+
+        // background color (Black for FBO)
+        glClearColor(0.5f, 0.1f, 0.5f, 1.0f);
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         glDrawArrays(GL_TRIANGLES, 0, vertices.size());
+
+        // Read FBO for picking ids
+        glReadBuffer(GL_COLOR_ATTACHMENT1);
+        int pixel_id = 0; // default if nothing is picked
+        int x = window_width / 2;
+        int y = window_height - (window_height / 2);
+        glReadPixels(x, y, 1, 1, GL_RED_INTEGER, GL_INT, &pixel_id);
+
+        if (pixel_id >= 0) {
+            std::cout << "Picked ID: " << pixel_id << std::endl;
+        } else {
+            std::cout << "Nothing selected.\n";
+        }
+
+        // Bind default framebuffer in case of error and render to screen the previous texture
+        glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, window_width, window_height);
+
+        int clear_val = 0;
+        glClearBufferiv(GL_COLOR, 1, &clear_val); // attachment index 1
+
+        // Clear screen before drawing the quad
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+        // Use another simple shader that renders a full-screen quad
+        screen_program->use();
+
+        glDisable(GL_DEPTH_TEST); // Doesn't need depth
+
+        glBindVertexArray(screen_quad_vao);
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, fbo_texture_id);
+        glDrawArrays(GL_TRIANGLE_STRIP, 0, quad_vertices.size());
+
+        glEnable(GL_DEPTH_TEST);
+        program->use();
 
         glfwSwapBuffers(window);
         glfwPollEvents();
