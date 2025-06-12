@@ -412,6 +412,11 @@ int main(const int argc, char **argv) {
             std::cout << "Nothing selected.\n";
         }
 
+        float depth_value = 0.0f;
+        glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);
+
+        std::cout << "Depth at (" << x << ", " << y << ") is: " << depth_value << std::endl;
+
         // Bind default framebuffer in case of error and render to screen the previous texture
         glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
