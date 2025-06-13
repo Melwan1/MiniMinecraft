@@ -38,6 +38,11 @@ void framebuffer_size_callback(GLFWwindow *, int width, int height) {
     window_height = height;
 }
 
+void update_selected_block_id(int block_id) {
+    const GLint view_loc = glGetUniformLocation(global_program_id, "selected_block_id");
+    glUniform1i(view_loc, block_id);
+}
+
 void update_view(const GLint program_id) {
     const minimc::math::Matrix4 look_at = minimc::math::look_at(global_camera.looking_direction, global_camera.up);
     const minimc::math::Matrix4 position_translation = minimc::math::translation(-global_camera.origin);
@@ -211,6 +216,10 @@ GLFWwindow *init_glfw() {
     glCullFace(GL_BACK);
     glFrontFace(GL_CW);
 
+    // Enable alpha
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
     return window;
 }
 
@@ -351,16 +360,32 @@ int main(const int argc, char **argv) {
     // unsigned int texture_id = texture_manager.get_texture_id("grass_block_side");
     // glGenerateMipmap(GL_TEXTURE_2D);
 
-    TextureArray texture_array = TextureArray(16, 16);
-    texture_array.load_directory("textures/");
+    TextureArray block_texture_array = TextureArray(16, 16);
+    block_texture_array.load_directory("textures/blocks/");
 
+    TextureManager texture_manager = TextureManager("textures/blocks/");
+    texture_manager.load_texture("dirt");
+
+    update_selected_block_id(1);
+
+    glUseProgram(global_program_id);
+
+    // Bind texture array (e.g., to unit 0)
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, block_texture_array.get_texture_array_id());
+    glUniform1i(glGetUniformLocation(global_program_id, "block_texture"), 0);
+
+    // Bind selected block texture (e.g., to unit 1)
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, texture_manager.get_texture_id("dirt"));
+    glUniform1i(glGetUniformLocation(global_program_id, "selected_block_texture"), 1);
 
     // Generate cubes
-    Cube cubes = Cube(texture_array.get_texture_id_map());
+    Cube cubes = Cube(block_texture_array.get_texture_id_map());
 
-    cubes.add_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f, "grass");
-    cubes.add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f, "dirt");
-    cubes.add_cube_at(minimc::math::Vector3{2, -3, -1}, 0.5f, "moss");
+    cubes.add_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f, GRASS);
+    cubes.add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f, DIRT);
+    cubes.add_cube_at(minimc::math::Vector3{2, -3, -1}, 0.5f, MOSS);
 
     vertices = cubes.get_vector();
 
@@ -368,9 +393,9 @@ int main(const int argc, char **argv) {
     setup_vbo(program->get_id());
 
     // Generate quad with 2 triangles
-    Cube quad = Cube(texture_array.get_texture_id_map());
+    Cube quad = Cube(block_texture_array.get_texture_id_map());
 
-    quad.add_face({-1,  1, 0}, {-1, -1, 0}, {1, -1, 0}, {1,  1, 0}, "", "");
+    quad.add_face({-1, 1, 0}, {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, BlockName::NO_BLOCK, FaceType::NO_FACE);
 
     quad_vertices = quad.get_vector();
 
@@ -411,6 +436,8 @@ int main(const int argc, char **argv) {
         } else {
             std::cout << "Nothing selected.\n";
         }
+
+        update_selected_block_id(pixel_id);
 
         float depth_value = 0.0f;
         glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);

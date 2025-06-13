@@ -10,19 +10,24 @@ void Cube::add_point(const float x, const float y, const float z, const float u,
                      const int texture_index) {
     vector_.emplace_back(x, y, z, u, v, texture_index, id_);
 }
-
 void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
-                    minimc::math::Vector3 point4, const std::string &cube_type, std::string face_type) {
-    if (face_type == "front" || face_type == "back" || face_type == "left" || face_type == "right") {
-        if (!look_up_texture_ids_[cube_type].contains(face_type)) {
-            face_type = "side";
-        }
-    }
+                    minimc::math::Vector3 point4, const BlockName cube_type, FaceType face_type) {
 
     int texture_index;
-    if (cube_type.empty() && face_type.empty()) {
+    if (cube_type == NO_BLOCK && face_type == NO_FACE) {
         texture_index = 0;
     } else {
+        if (!look_up_texture_ids_[cube_type].contains(face_type)) {
+            if (face_type == FRONT || face_type == BACK || face_type == LEFT || face_type == RIGHT) {
+                if (look_up_texture_ids_[cube_type].contains(SIDE)) {
+                    face_type = SIDE;
+                } else {
+                    face_type = ALL;
+                }
+            } else {
+                face_type = ALL;
+            }
+        }
         texture_index = look_up_texture_ids_[cube_type][face_type];
     }
 
@@ -39,7 +44,7 @@ void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, 
     add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_index);
 }
 
-void Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_size, const std::string &cube_type) {
+void Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_size, const BlockName cube_type) {
     const float l = edge_size;
     // +x is right
     const float x = position[0];
@@ -52,27 +57,27 @@ void Cube::add_cube_at(const minimc::math::Vector3 &position, const float edge_s
 
     // Front face (facing +Z)
     add_face(minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x + l, y + l, z},
-             minimc::math::Vector3{x + l, y, z}, cube_type, "front");
+             minimc::math::Vector3{x + l, y, z}, cube_type, FRONT);
 
     // Back face (facing -Z)
     add_face(minimc::math::Vector3{x + l, y, z + l}, minimc::math::Vector3{x + l, y + l, z + l},
-             minimc::math::Vector3{x, y + l, z + l}, minimc::math::Vector3{x, y, z + l}, cube_type, "back");
+             minimc::math::Vector3{x, y + l, z + l}, minimc::math::Vector3{x, y, z + l}, cube_type, BACK);
 
     // Left face (facing -X)
     add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y + l, z + l},
-             minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y, z}, cube_type, "left");
+             minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y, z}, cube_type, LEFT);
 
     // Right face (facing +X)
     add_face(minimc::math::Vector3{x + l, y, z}, minimc::math::Vector3{x + l, y + l, z},
-             minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y, z + l}, cube_type, "right");
+             minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y, z + l}, cube_type, RIGHT);
 
     // Top face (facing +Y)
     add_face(minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y + l, z + l},
-             minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y + l, z}, cube_type, "top");
+             minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y + l, z}, cube_type, TOP);
 
     // Bottom face (facing -Y)
     add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x + l, y, z},
-             minimc::math::Vector3{x + l, y, z + l}, cube_type, "bottom");
+             minimc::math::Vector3{x + l, y, z + l}, cube_type, BOTTOM);
 
     id_++;
 }

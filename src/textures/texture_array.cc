@@ -105,6 +105,7 @@ TextureArray::texture_id_map TextureArray::get_texture_id_map() const { return t
 int TextureArray::get_width() const { return width_; }
 
 int TextureArray::get_height() const { return height_; }
+int TextureArray::get_texture_array_id() const { return texture_array_id_; }
 
 int TextureArray::get_texture_number() const { return texture_number_; }
 

@@ -5,6 +5,8 @@
 #include <filesystem>
 #include <map>
 #include <memory>
+#include <objects/face_type_enum.hh>
+#include <objects/block_name_enum.hh>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -12,11 +14,12 @@ namespace fs = std::filesystem;
 class TextureArray {
 
 public:
-    using texture_id_map = std::map<std::string, std::map<std::string, int>>;
+    using texture_id_map = std::map<BlockName, std::map<FaceType, int>>;
 
     TextureArray(int width, int weight);
     int get_width() const;
     int get_height() const;
+    int get_texture_array_id() const;
     int get_texture_number() const;
     int get_texture_id(const std::string &texture_name);
 

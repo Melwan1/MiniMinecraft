@@ -21,8 +21,6 @@ Texture::Texture(const fs::path& texture_ppm_path)
     // Skip the single whitespace character after the header
     ifs.ignore(1);
 
-    pixels_.resize(width_ * height_ * 3);
-
     // For P6 format, read binary data
     for (int index = 0; index < width_ * height_ * 3; index++) {
         unsigned char pixel_byte;

@@ -34,6 +34,11 @@ unsigned int TextureManager::load_texture(const std::string& texture_name) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     Texture block_texture(texture_folder_path_ / (texture_name + ".ppm"));
+
+    std::cout << texture_name << std::endl;
+    std::cout << block_texture.get_width() << block_texture.get_height() << std::endl;
+
+
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, block_texture.get_width(), block_texture.get_height(), 0, GL_RGB, GL_FLOAT,
                  block_texture.get_pixels().data());
 
