@@ -25,7 +25,7 @@ int Program::get_id() const {
 }
 
 void Program::print_logs(std::ostream &ostr) const {
-    ostr << "program logs:\n" << logs_ << "\n";
+    ostr << "program " << id_ << " logs:\n" << logs_ << "\n";
 }
 
 void Program::use() const {

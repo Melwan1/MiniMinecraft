@@ -9,9 +9,9 @@
 TextureManager::TextureManager(const fs::path& texture_folder_path)
     : texture_folder_path_(texture_folder_path)
 {
+    std::cout << "Loading textures of directory: " << texture_folder_path_ << std::endl;
     for (const auto& entry : fs::directory_iterator(texture_folder_path)) {
         if (entry.path().extension() == ".ppm") {
-            std::cout << "Loading texture: " << entry.path() << std::endl;
             load_texture(entry.path().stem());
         }
     }
@@ -28,6 +28,8 @@ unsigned int TextureManager::load_texture(const std::string& texture_name) {
     unsigned int texture_id;
     glGenTextures(1, &texture_id);
     glBindTexture(GL_TEXTURE_2D, texture_id);
+
+    std::cout << "Loading texture " << texture_id << ": " << texture_name << std::endl;
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);

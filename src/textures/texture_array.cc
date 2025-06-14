@@ -53,7 +53,7 @@ int TextureArray::add_texture(const fs::path &texture_ppm_path) {
 }
 
 int TextureArray::load() {
-    std::cout << "Loading TextureArray..." << std::endl;
+    std::cout << "Loading TextureArray " << texture_array_id_ << std::endl;
 
     unsigned int texture_array_id;
     glGenTextures(1, &texture_array_id);

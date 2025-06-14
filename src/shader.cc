@@ -4,6 +4,8 @@
 #include <fstream>
 
 Shader::Shader(const GLenum shader_type, const fs::path& source_path) {
+    shader_type_ = shader_type;
+
     std::ostringstream shader_code;
     std::ifstream ifs(source_path.string());
     std::string line;
@@ -14,7 +16,7 @@ Shader::Shader(const GLenum shader_type, const fs::path& source_path) {
     std::string shader_code_cpp_str = shader_code.str();
     const char* shader_code_str = shader_code_cpp_str.c_str();
 
-    std::cout << shader_code_str << std::endl;
+    // std::cout << shader_code_str << std::endl;
 
     id_ = glCreateShader(shader_type);
     glShaderSource(id_, 1, &shader_code_str, NULL);
@@ -34,7 +36,7 @@ unsigned int Shader::get_id() const {
 }
 
 void Shader::print_logs(std::ostream& ostr) const {
-    ostr << "shader logs:\n" << logs_ << "\n";
+    ostr << (shader_type_ == GL_FRAGMENT_SHADER ? "fragment" : "vertex") << " shader logs:\n" << logs_ << "\n";
 }
 
 std::unique_ptr<Shader> Shader::make_shader(GLenum shader_type, const fs::path& source_path) {

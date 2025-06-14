@@ -20,6 +20,7 @@ public:
     static std::unique_ptr<Shader> make_shader(GLenum shader_type, const fs::path &source_path);
 
 private:
+    GLenum shader_type_;
     unsigned int id_;
     int compile_status_;
 
