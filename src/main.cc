@@ -14,6 +14,8 @@
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
 
+void update_fbo_window();
+
 GLint window_width = 1920;
 GLint window_height = 1080;
 
@@ -26,7 +28,7 @@ GLuint vao, vbo;
 GLuint screen_quad_vao, screen_quad_vbo;
 GLuint fbo, fbo_texture_id, fbo_depth_id, fbo_picking_id;
 GLint global_program_id;
-
+GLint block_texture_array_location, selected_block_texture_location;
 
 // callbacks
 
@@ -36,6 +38,8 @@ void framebuffer_size_callback(GLFWwindow *, int width, int height) {
     glViewport(0, 0, width, height);
     window_width = width;
     window_height = height;
+
+    update_fbo_window();
 }
 
 void update_selected_block_id(int block_id) {
@@ -49,7 +53,7 @@ void update_view(const GLint program_id) {
     const minimc::math::Matrix4 model_view = position_translation * look_at;
 
     const GLfloat *model_view_ptr = model_view.to_array();
-    // Send to shader -> model_projection_matrix-t
+    // Send to shader -> model_projection_matrix
     const GLint view_loc = glGetUniformLocation(program_id, "model_projection_matrix");
     glUniformMatrix4fv(view_loc, 1, GL_FALSE, model_view_ptr);
 }
@@ -328,6 +332,23 @@ void setup_screen_quad_vbo() {
     glBindVertexArray(0); // optional: unbind
 }
 
+void bind_render_program_textures(const TextureArray &block_texture_array, TextureManager &texture_manager,
+                                  const std::string &texture_name) {
+    // Rebind textures to correct units
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, block_texture_array.get_texture_array_id());
+    glUniform1i(block_texture_array_location, 0);
+
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D, texture_manager.get_texture_id(texture_name));
+    glUniform1i(selected_block_texture_location, 1);
+}
+
+void bind_screen_quad_texture() {
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, fbo_texture_id);
+}
+
 int main(const int argc, char **argv) {
     (void) argc;
     (void) argv;
@@ -363,22 +384,13 @@ int main(const int argc, char **argv) {
     TextureArray block_texture_array = TextureArray(16, 16);
     block_texture_array.load_directory("textures/blocks/");
 
-    TextureManager texture_manager = TextureManager("textures/blocks/");
-    texture_manager.load_texture("dirt");
+    TextureManager texture_manager = TextureManager("textures/ui/");
 
     update_selected_block_id(1);
 
-    glUseProgram(global_program_id);
-
-    // Bind texture array (e.g., to unit 0)
-    glActiveTexture(GL_TEXTURE0);
-    glBindTexture(GL_TEXTURE_2D_ARRAY, block_texture_array.get_texture_array_id());
-    glUniform1i(glGetUniformLocation(global_program_id, "block_texture"), 0);
-
-    // Bind selected block texture (e.g., to unit 1)
-    glActiveTexture(GL_TEXTURE1);
-    glBindTexture(GL_TEXTURE_2D, texture_manager.get_texture_id("dirt"));
-    glUniform1i(glGetUniformLocation(global_program_id, "selected_block_texture"), 1);
+    block_texture_array_location = glGetUniformLocation(global_program_id, "block_texture");
+    selected_block_texture_location = glGetUniformLocation(global_program_id, "selected_block_texture");
+    bind_render_program_textures(block_texture_array, texture_manager, "selection");
 
     // Generate cubes
     Cube cubes = Cube(block_texture_array.get_texture_id_map());
@@ -413,11 +425,10 @@ int main(const int argc, char **argv) {
         update_view(global_program_id);
 
         glBindVertexArray(vao);
+        bind_render_program_textures(block_texture_array, texture_manager, "selection");
 
-
+        // Bind Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
-        update_fbo_window();
-        glViewport(0, 0, window_width, window_height); // optional but recommended
 
         // background color (Black for FBO)
         glClearColor(0.5f, 0.1f, 0.5f, 1.0f);
@@ -430,24 +441,18 @@ int main(const int argc, char **argv) {
         int x = window_width / 2;
         int y = window_height - (window_height / 2);
         glReadPixels(x, y, 1, 1, GL_RED_INTEGER, GL_INT, &pixel_id);
-
-        if (pixel_id >= 0) {
-            std::cout << "Picked ID: " << pixel_id << std::endl;
-        } else {
-            std::cout << "Nothing selected.\n";
-        }
-
         update_selected_block_id(pixel_id);
 
         float depth_value = 0.0f;
         glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);
 
-        std::cout << "Depth at (" << x << ", " << y << ") is: " << depth_value << std::endl;
+        // std::cout << "Depth at (" << x << ", " << y << ") is: " << depth_value << std::endl;
 
         // Bind default framebuffer in case of error and render to screen the previous texture
         glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
+
+        // Unbind framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glViewport(0, 0, window_width, window_height);
 
         int clear_val = 0;
         glClearBufferiv(GL_COLOR, 1, &clear_val); // attachment index 1
@@ -461,8 +466,8 @@ int main(const int argc, char **argv) {
         glDisable(GL_DEPTH_TEST); // Doesn't need depth
 
         glBindVertexArray(screen_quad_vao);
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, fbo_texture_id);
+        bind_screen_quad_texture();
+
         glDrawArrays(GL_TRIANGLE_STRIP, 0, quad_vertices.size());
 
         glEnable(GL_DEPTH_TEST);

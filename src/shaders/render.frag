@@ -16,13 +16,9 @@ void main() {
 
     if (object_id == selected_block_id) {
         vec4 overlay_color = texture(selected_block_texture, uv);
-        output_color = overlay_color;
 
-//        if (overlay_color.rgb == vec3(0.0)) {
-//            output_color = base_color;
-//        } else {
-//            output_color = overlay_color;
-//        }
+        output_color = block_color + overlay_color;
+
     } else {
         output_color = block_color;
     }

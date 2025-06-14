@@ -30,9 +30,7 @@ void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, 
         }
         texture_index = look_up_texture_ids_[cube_type][face_type];
     }
-
-    std::cout << cube_type << " " << face_type << " " << texture_index << std::endl;
-
+    
     // Upper-left triangle |/
     add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_index);
     add_point(point2[0], point2[1], point2[2], 0.0f, 0.0f, texture_index);

@@ -7,14 +7,12 @@ namespace fs = std::filesystem;
 
 class TextureManager {
 
-    public:
+public:
+    TextureManager(const fs::path &texture_folder_path);
+    unsigned int get_texture_id(const std::string &texture_name);
+    unsigned int load_texture(const std::string &texture_name);
 
-        TextureManager(const fs::path& texture_folder_path);
-        unsigned int get_texture_id(const std::string& texture_name);
-        unsigned int load_texture(const std::string& texture_name);
-
-    private:
-        std::map<const std::string, unsigned int> texture_map_;
-        const fs::path texture_folder_path_;
-
+private:
+    std::map<const std::string, unsigned int> texture_map_;
+    const fs::path texture_folder_path_;
 };

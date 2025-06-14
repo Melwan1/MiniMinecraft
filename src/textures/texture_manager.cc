@@ -11,7 +11,7 @@ TextureManager::TextureManager(const fs::path& texture_folder_path)
 {
     for (const auto& entry : fs::directory_iterator(texture_folder_path)) {
         if (entry.path().extension() == ".ppm") {
-            std::cout << entry.path() << std::endl;
+            std::cout << "Loading texture: " << entry.path() << std::endl;
             load_texture(entry.path().stem());
         }
     }
@@ -34,10 +34,6 @@ unsigned int TextureManager::load_texture(const std::string& texture_name) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     Texture block_texture(texture_folder_path_ / (texture_name + ".ppm"));
-
-    std::cout << texture_name << std::endl;
-    std::cout << block_texture.get_width() << block_texture.get_height() << std::endl;
-
 
     glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, block_texture.get_width(), block_texture.get_height(), 0, GL_RGB, GL_FLOAT,
                  block_texture.get_pixels().data());

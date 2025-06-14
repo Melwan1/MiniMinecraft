@@ -53,6 +53,8 @@ int TextureArray::add_texture(const fs::path &texture_ppm_path) {
 }
 
 int TextureArray::load() {
+    std::cout << "Loading TextureArray..." << std::endl;
+
     unsigned int texture_array_id;
     glGenTextures(1, &texture_array_id);
     glBindTexture(GL_TEXTURE_2D_ARRAY, texture_array_id);
@@ -74,12 +76,12 @@ int TextureArray::load() {
 int TextureArray::load_directory(const std::string &texture_folder_path) {
     for (const auto &entry: fs::directory_iterator(texture_folder_path)) {
         if (entry.path().extension() == ".ppm") {
-            std::cout << entry.path() << std::endl;
+            std::cout << "Adding texture to array: " << entry.path() << std::endl;
             const int texture_index = add_texture(entry.path());
 
             std::string texture_name = entry.path().stem().string();
 
-            std::cout << texture_name << std::endl;
+            // std::cout << texture_name << std::endl;
 
             for (const auto &[cube_type, face_types]: look_up_texture_paths[texture_name]) {
                 for (const auto &face_type: face_types) {
