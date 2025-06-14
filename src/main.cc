@@ -1,8 +1,6 @@
 #include "game.hh"
 
-int main(const int argc, char **argv) {
-    (void) argc;
-    (void) argv;
+int main(void) {
 
     const auto game = minimc::Game::make_unique();
 
