@@ -5,16 +5,20 @@
 
 namespace fs = std::filesystem;
 
-class TextureManager {
+namespace minimc {
 
-public:
-    TextureManager(const fs::path &texture_folder_path);
-    static std::unique_ptr<TextureManager> make_unique(const fs::path &texture_folder_path);
+    class TextureManager {
 
-    unsigned int get_texture_id(const std::string &texture_name);
-    unsigned int load_texture(const std::string &texture_name);
+    public:
+        TextureManager(const fs::path &texture_folder_path);
+        static std::unique_ptr<TextureManager> make_unique(const fs::path &texture_folder_path);
 
-private:
-    std::map<const std::string, unsigned int> texture_map_;
-    const fs::path texture_folder_path_;
-};
+        unsigned int get_texture_id(const std::string &texture_name);
+        unsigned int load_texture(const std::string &texture_name);
+
+    private:
+        std::map<const std::string, unsigned int> texture_map_;
+        const fs::path texture_folder_path_;
+    };
+
+} // namespace minimc

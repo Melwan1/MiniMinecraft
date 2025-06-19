@@ -1,17 +1,21 @@
 #pragma once
 
-enum FaceType {
-    NO_FACE = 0,
+namespace minimc {
 
-    FRONT = 1,
-    BACK = 2,
+    enum FaceType {
+        NO_FACE = 0,
 
-    LEFT = 3,
-    RIGHT = 4,
+        FRONT = 1,
+        BACK = 2,
 
-    TOP = 5,
-    BOTTOM = 6,
+        LEFT = 3,
+        RIGHT = 4,
 
-    SIDE = 7,
-    ALL = 8,
-};
+        BOTTOM = 5,
+        TOP = 6,
+
+        SIDE = 7,
+        ALL = 8,
+    };
+
+}

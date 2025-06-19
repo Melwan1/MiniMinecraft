@@ -2,6 +2,7 @@
 
 #include <GL/glew.h>
 #include <map>
+#include <memory>
 #include <vector>
 #include "block_name_enum.hh"
 #include "face_type_enum.hh"
@@ -9,28 +10,44 @@
 #include "math/vector.hh"
 #include "vertex.hh"
 
-static std::map<std::string, std::map<BlockName, std::vector<FaceType>>> look_up_texture_paths = {
-        // {"grass_block_top", {{"grass", {"top"}}}},
-        {"grass_block_top_plains", {{GRASS, {TOP}}, {MOSS, {ALL}}}},
-        {"grass_block_side", {{GRASS, {SIDE}}}},
-        {"dirt", {{GRASS, {BOTTOM}}, {DIRT, {ALL}}}}};
+namespace minimc {
+    static std::map<std::string, std::map<BlockName, std::vector<FaceType>>> look_up_texture_paths = {
+            // {"grass_block_top", {{"grass", {"top"}}}},
+            {"grass_block_top_plains", {{GRASS, {TOP}}, {MOSS, {ALL}}}},
+            {"grass_block_side", {{GRASS, {SIDE}}}},
+            {"dirt", {{GRASS, {BOTTOM}}, {DIRT, {ALL}}}}};
 
-class Cube {
-public:
-    using texture_id_map = std::map<BlockName, std::map<FaceType, int>>;
+    struct CubeInfo {
+        float edge_size;
+        BlockName cube_type;
+    };
 
-    std::vector<Vertex> get_vector() const;
+    class Cube {
+    public:
+        using position_cube_info_map = std::map<float, std::map<float, std::map<float, CubeInfo>>>;
+        using texture_id_map = std::map<BlockName, std::map<FaceType, int>>;
 
-    Cube(const texture_id_map &map);
+        Cube(const texture_id_map &map);
+        static std::unique_ptr<Cube> make_unique(const texture_id_map &map);
 
-    void add_point(float x, float y, float z, float u, float v, int texture_index, FaceType face_type);
-    void add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
-                  minimc::math::Vector3 point4, BlockName cube_type, FaceType face_type);
-    void add_cube_at(const minimc::math::Vector3 &position, float edge_size, BlockName cube_type);
+        std::vector<Vertex> get_vector() const;
 
-private:
-    texture_id_map look_up_texture_ids_ = {};
-    minimc::math::Vector3 position_;
-    std::vector<Vertex> vector_ = {};
-    int id_ = 1;
-};
+        void add_point(float x, float y, float z, float u, float v, int texture_index, FaceType face_type);
+        void add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
+                      BlockName cube_type, FaceType face_type);
+
+        bool add_cube_at(const math::Vector3 &position, float edge_size, BlockName cube_type);
+        bool add_cube_next_to(math::Vector4 selected_cube_face);
+
+        bool insert_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
+        CubeInfo get_cube_info(math::Vector3 cube_position) const;
+
+    private:
+        position_cube_info_map position_cube_info_map_ = position_cube_info_map();
+        texture_id_map look_up_texture_ids_ = texture_id_map();
+        math::Vector3 position_;
+        std::vector<Vertex> vector_ = std::vector<Vertex>();
+        int id_ = 1;
+    };
+
+} // namespace minimc

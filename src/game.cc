@@ -129,6 +129,23 @@ namespace minimc {
                 }
             }
             mouse_left_click_state = action;
+        } else if (button == GLFW_MOUSE_BUTTON_RIGHT) {
+            static int mouse_right_click_state = GLFW_RELEASE;
+
+            // Release right click detected
+            if (action == GLFW_RELEASE && mouse_right_click_state == GLFW_PRESS) {
+                // Window is focused -> mouse will be visible and game "stopped"
+                if (global_mouse_.focused) {
+
+                    if (cubes_->add_cube_next_to(selected_block_face_)) {
+                        render_vertices_ = cubes_->get_vector();
+                        update_render_vao();
+
+                        std::cout << "Added block" << std::endl;
+                    }
+                }
+            }
+            mouse_right_click_state = action;
         }
     }
 
@@ -182,7 +199,12 @@ namespace minimc {
         global_camera_.origin += total_movement;
     }
 
-    void Game::update_selected_block_face(const float block_face[4]) const {
+    void Game::update_selected_block_face(const float block_face[4]) {
+        selected_block_face_[0] = block_face[0];
+        selected_block_face_[1] = block_face[1];
+        selected_block_face_[2] = block_face[2];
+        selected_block_face_[3] = block_face[3];
+
         const GLint view_loc = glGetUniformLocation(render_program_->get_id(), "selected_block_face");
         glUniform4fv(view_loc, 1, block_face);
     }
@@ -406,6 +428,17 @@ namespace minimc {
         glBindVertexArray(0); // optional: unbind
     }
 
+    void Game::update_render_vao() const {
+        glBindVertexArray(render_vao_);
+
+        glBindVertexArray(render_vao_);
+        glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
+        glBufferData(GL_ARRAY_BUFFER, render_vertices_.size() * sizeof(Vertex), render_vertices_.data(),
+                     GL_STATIC_DRAW);
+
+        glBindVertexArray(0); // unbind
+    }
+
     void Game::bind_render_program_textures(const std::string &texture_name) const {
         // Rebind textures to correct units
         glActiveTexture(GL_TEXTURE0);
@@ -440,11 +473,11 @@ namespace minimc {
         init_textures();
 
         // Generate cubes
-        Cube cubes = Cube(block_texture_array_->get_texture_id_map());
-        cubes.add_cube_at(minimc::math::Vector3{1, 1, 1}, 1.0f, GRASS);
-        cubes.add_cube_at(minimc::math::Vector3{-4, -4, -4}, 3.0f, DIRT);
-        cubes.add_cube_at(minimc::math::Vector3{2, -3, -1}, 0.5f, MOSS);
-        render_vertices_ = cubes.get_vector();
+        cubes_ = Cube::make_unique(block_texture_array_->get_texture_id_map());
+        cubes_->add_cube_at(math::Vector3{1, 1, 1}, 1.0f, GRASS);
+        cubes_->add_cube_at(math::Vector3{-4, -4, -4}, 3.0f, DIRT);
+        cubes_->add_cube_at(math::Vector3{2, -3, -1}, 0.5f, MOSS);
+        render_vertices_ = cubes_->get_vector();
 
         // Generate quad with 2 triangles
         Cube quad = Cube(block_texture_array_->get_texture_id_map());

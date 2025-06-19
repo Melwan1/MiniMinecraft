@@ -9,117 +9,121 @@
 
 #include "objects/cube.hh"
 
-int TextureArray::add_texture(const fs::path &texture_ppm_path) {
-    std::string element;
-    std::ifstream ifs(texture_ppm_path);
-    if (!ifs.is_open()) {
-        throw std::runtime_error("the ppm file " + texture_ppm_path.string() + " could not be opened.");
+namespace minimc {
+
+
+    int TextureArray::add_texture(const fs::path &texture_ppm_path) {
+        std::string element;
+        std::ifstream ifs(texture_ppm_path);
+        if (!ifs.is_open()) {
+            throw std::runtime_error("the ppm file " + texture_ppm_path.string() + " could not be opened.");
+        }
+        ifs >> element;
+        int width;
+        ifs >> width;
+        if (width != width_) {
+            std::stringstream error;
+            error << "The width of the ppm file " << texture_ppm_path
+                  << " is not the same as the TextureArray: " << width << " != " << width_;
+            std::cerr << error.str() << std::endl;
+        }
+
+        int height;
+        ifs >> height;
+        if (width != height_) {
+            std::stringstream error;
+            error << "The height of the ppm file " << texture_ppm_path
+                  << " is not the same as the TextureArray: " << height << " != " << height_;
+            std::cerr << error.str() << std::endl;
+        }
+
+        int color_max_bytes;
+        ifs >> color_max_bytes;
+
+        // Skip the single whitespace character after the header
+        ifs.ignore(1);
+
+        // For P6 format, read binary data
+        for (int index = 0; index < width_ * height_ * 3; index++) {
+            unsigned char pixel_byte;
+            ifs.read(reinterpret_cast<char *>(&pixel_byte), 1);
+            pixels_.emplace_back(static_cast<float>(pixel_byte) / color_max_bytes);
+        }
+
+        texture_map_[texture_ppm_path.stem()] = texture_number_;
+
+        return texture_number_++;
     }
-    ifs >> element;
-    int width;
-    ifs >> width;
-    if (width != width_) {
-        std::stringstream error;
-        error << "The width of the ppm file " << texture_ppm_path << " is not the same as the TextureArray: " << width
-              << " != " << width_;
-        std::cerr << error.str() << std::endl;
+
+    int TextureArray::load() {
+        std::cout << "Loading TextureArray " << texture_array_id_ << std::endl;
+
+        unsigned int texture_array_id;
+        glGenTextures(1, &texture_array_id);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, texture_array_id);
+        glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGB32F, width_, height_, texture_number_);
+
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, width_, height_, texture_number_, GL_RGB, GL_FLOAT,
+                        pixels_.data());
+
+        texture_array_id_ = texture_array_id;
+
+        return texture_array_id_;
     }
 
-    int height;
-    ifs >> height;
-    if (width != height_) {
-        std::stringstream error;
-        error << "The height of the ppm file " << texture_ppm_path << " is not the same as the TextureArray: " << height
-              << " != " << height_;
-        std::cerr << error.str() << std::endl;
-    }
+    int TextureArray::load_directory(const std::string &texture_folder_path) {
+        for (const auto &entry: fs::directory_iterator(texture_folder_path)) {
+            if (entry.path().extension() == ".ppm") {
+                std::cout << "Adding texture to array: " << entry.path() << std::endl;
+                const int texture_index = add_texture(entry.path());
 
-    int color_max_bytes;
-    ifs >> color_max_bytes;
+                std::string texture_name = entry.path().stem().string();
 
-    // Skip the single whitespace character after the header
-    ifs.ignore(1);
+                // std::cout << texture_name << std::endl;
 
-    // For P6 format, read binary data
-    for (int index = 0; index < width_ * height_ * 3; index++) {
-        unsigned char pixel_byte;
-        ifs.read(reinterpret_cast<char *>(&pixel_byte), 1);
-        pixels_.emplace_back(static_cast<float>(pixel_byte) / color_max_bytes);
-    }
+                for (const auto &[cube_type, face_types]: look_up_texture_paths[texture_name]) {
+                    for (const auto &face_type: face_types) {
 
-    texture_map_[texture_ppm_path.stem()] = texture_number_;
-
-    return texture_number_++;
-}
-
-int TextureArray::load() {
-    std::cout << "Loading TextureArray " << texture_array_id_ << std::endl;
-
-    unsigned int texture_array_id;
-    glGenTextures(1, &texture_array_id);
-    glBindTexture(GL_TEXTURE_2D_ARRAY, texture_array_id);
-    glTexStorage3D(GL_TEXTURE_2D_ARRAY, 1, GL_RGB32F, width_, height_, texture_number_);
-
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-    glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, 0, width_, height_, texture_number_, GL_RGB, GL_FLOAT,
-                    pixels_.data());
-
-    texture_array_id_ = texture_array_id;
-
-    return texture_array_id_;
-}
-
-int TextureArray::load_directory(const std::string &texture_folder_path) {
-    for (const auto &entry: fs::directory_iterator(texture_folder_path)) {
-        if (entry.path().extension() == ".ppm") {
-            std::cout << "Adding texture to array: " << entry.path() << std::endl;
-            const int texture_index = add_texture(entry.path());
-
-            std::string texture_name = entry.path().stem().string();
-
-            // std::cout << texture_name << std::endl;
-
-            for (const auto &[cube_type, face_types]: look_up_texture_paths[texture_name]) {
-                for (const auto &face_type: face_types) {
-
-                    if (!texture_id_map_.contains(cube_type)) {
-                        texture_id_map_[cube_type] = {};
+                        if (!texture_id_map_.contains(cube_type)) {
+                            texture_id_map_[cube_type] = {};
+                        }
+                        if (!texture_id_map_[cube_type].contains(face_type)) {
+                            texture_id_map_[cube_type][face_type] = {};
+                        }
+                        texture_id_map_[cube_type][face_type] = texture_index;
                     }
-                    if (!texture_id_map_[cube_type].contains(face_type)) {
-                        texture_id_map_[cube_type][face_type] = {};
-                    }
-                    texture_id_map_[cube_type][face_type] = texture_index;
                 }
             }
         }
+        return load();
     }
-    return load();
-}
 
-TextureArray::TextureArray(const int width, const int height) : width_(width), height_(height) {}
+    TextureArray::TextureArray(const int width, const int height) : width_(width), height_(height) {}
 
-std::unique_ptr<TextureArray> TextureArray::make_unique(int width, int height) {
-    return std::make_unique<TextureArray>(width, height);
-}
-
-TextureArray::texture_id_map TextureArray::get_texture_id_map() const { return texture_id_map_; }
-
-int TextureArray::get_width() const { return width_; }
-
-int TextureArray::get_height() const { return height_; }
-int TextureArray::get_texture_array_id() const { return texture_array_id_; }
-
-int TextureArray::get_texture_number() const { return texture_number_; }
-
-int TextureArray::get_texture_id(const std::string &texture_name) {
-    if (!texture_map_.contains(texture_name)) {
-        return add_texture(texture_name);
+    std::unique_ptr<TextureArray> TextureArray::make_unique(int width, int height) {
+        return std::make_unique<TextureArray>(width, height);
     }
-    return texture_map_[texture_name];
-}
 
-std::vector<float> &TextureArray::get_pixels() { return pixels_; }
+    TextureArray::texture_id_map TextureArray::get_texture_id_map() const { return texture_id_map_; }
+
+    int TextureArray::get_width() const { return width_; }
+
+    int TextureArray::get_height() const { return height_; }
+    int TextureArray::get_texture_array_id() const { return texture_array_id_; }
+
+    int TextureArray::get_texture_number() const { return texture_number_; }
+
+    int TextureArray::get_texture_id(const std::string &texture_name) {
+        if (!texture_map_.contains(texture_name)) {
+            return add_texture(texture_name);
+        }
+        return texture_map_[texture_name];
+    }
+
+    std::vector<float> &TextureArray::get_pixels() { return pixels_; }
+} // namespace minimc

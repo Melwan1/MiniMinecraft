@@ -3,6 +3,7 @@
 #include "math/vector.hh"
 
 namespace minimc {
+
     struct Camera {
         math::Vector3 origin = {0.5f, 0.5f, -0.5f};
         math::Vector3 looking_direction = {0.0f, 0.0f, 1.0f};
@@ -13,4 +14,5 @@ namespace minimc {
         float yaw = 0.0f; // rotation around Y
         float pitch = 0.0f; // rotation around X
     };
-}
+
+} // namespace minimc

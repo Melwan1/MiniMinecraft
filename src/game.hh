@@ -7,12 +7,14 @@
 
 #include "camera.hh"
 #include "mouse.hh"
+#include "objects/cube.hh"
 #include "program.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
 #include "vertex.hh"
 
 namespace minimc {
+
     class Game {
     public:
         void init_textures();
@@ -34,13 +36,15 @@ namespace minimc {
 
         void update_fbo_window() const;
 
-        void update_selected_block_face(const float block_face[4]) const;
+        void update_selected_block_face(const float block_face[4]);
         void update_view() const;
         void update_projection();
         static double to_rad(double degree_angle);
 
         void init_render_vao();
         void init_screen_vao();
+
+        void update_render_vao() const;
 
         void bind_render_program_textures(const std::string &texture_name) const;
         void bind_screen_quad_texture() const;
@@ -58,6 +62,9 @@ namespace minimc {
         GLint window_width_ = 1920;
         GLint window_height_ = 1080;
 
+        math::Vector4 selected_block_face_;
+
+        std::unique_ptr<Cube> cubes_;
         std::vector<Vertex> render_vertices_;
         std::vector<Vertex> screen_vertices_;
 

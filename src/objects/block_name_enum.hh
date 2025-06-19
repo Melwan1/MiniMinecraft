@@ -1,9 +1,13 @@
 #pragma once
 
-enum BlockName {
-    NO_BLOCK,
+namespace minimc {
 
-    DIRT,
-    GRASS,
-    MOSS,
-};
+    enum BlockName {
+        NO_BLOCK,
+
+        DIRT,
+        GRASS,
+        MOSS,
+    };
+
+}

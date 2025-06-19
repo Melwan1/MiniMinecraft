@@ -9,20 +9,24 @@
 
 namespace fs = std::filesystem;
 
-class Shader {
+namespace minimc {
 
-public:
-    Shader(GLenum shader_type, const fs::path &source_path);
-    bool get_compile_status() const;
-    unsigned int get_id() const;
-    void print_logs(std::ostream &ostr) const;
+    class Shader {
 
-    static std::unique_ptr<Shader> make_shader(GLenum shader_type, const fs::path &source_path);
+    public:
+        Shader(GLenum shader_type, const fs::path &source_path);
+        bool get_compile_status() const;
+        unsigned int get_id() const;
+        void print_logs(std::ostream &ostr) const;
 
-private:
-    GLenum shader_type_;
-    unsigned int id_;
-    int compile_status_;
+        static std::unique_ptr<Shader> make_shader(GLenum shader_type, const fs::path &source_path);
 
-    char logs_[512];
-};
+    private:
+        GLenum shader_type_;
+        unsigned int id_;
+        int compile_status_;
+
+        char logs_[512];
+    };
+
+} // namespace minimc
