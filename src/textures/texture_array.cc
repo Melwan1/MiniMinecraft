@@ -100,7 +100,11 @@ int TextureArray::load_directory(const std::string &texture_folder_path) {
     return load();
 }
 
-TextureArray::TextureArray(const int width, const int weight) : width_(width), height_(weight) {}
+TextureArray::TextureArray(const int width, const int height) : width_(width), height_(height) {}
+
+std::unique_ptr<TextureArray> TextureArray::make_unique(int width, int height) {
+    return std::make_unique<TextureArray>(width, height);
+}
 
 TextureArray::texture_id_map TextureArray::get_texture_id_map() const { return texture_id_map_; }
 

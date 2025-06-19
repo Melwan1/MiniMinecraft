@@ -16,7 +16,9 @@ class TextureArray {
 public:
     using texture_id_map = std::map<BlockName, std::map<FaceType, int>>;
 
-    TextureArray(int width, int weight);
+    TextureArray(int width, int height);
+    static std::unique_ptr<TextureArray> make_unique(int width, int height);
+
     int get_width() const;
     int get_height() const;
     int get_texture_array_id() const;

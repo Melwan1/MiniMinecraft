@@ -9,6 +9,8 @@ class TextureManager {
 
 public:
     TextureManager(const fs::path &texture_folder_path);
+    static std::unique_ptr<TextureManager> make_unique(const fs::path &texture_folder_path);
+
     unsigned int get_texture_id(const std::string &texture_name);
     unsigned int load_texture(const std::string &texture_name);
 

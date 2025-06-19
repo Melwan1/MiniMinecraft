@@ -4,7 +4,7 @@ int main(const int argc, char **argv) {
     (void) argc;
     (void) argv;
 
-    const auto game = Game::make_unique();
+    const auto game = minimc::Game::make_unique();
 
-    game->main(argc, argv);
+    game->loop();
 }

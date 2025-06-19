@@ -6,58 +6,75 @@
 #include <vector>
 
 #include "camera.hh"
+#include "mouse.hh"
+#include "program.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
 #include "vertex.hh"
 
-class Game {
-public:
-    static std::unique_ptr<Game> make_unique();
+namespace minimc {
+    class Game {
+    public:
+        void init_textures();
+        Game();
+        static std::unique_ptr<Game> make_unique();
 
-    static void framebuffer_size_callback_dispatch(GLFWwindow *window, int width, int height);
-    static void mouse_cursor_callback_dispatch(GLFWwindow *window, double x, double y);
-    static void mouse_button_callback_dispatch(GLFWwindow *window, int button, int action, int mods);
-    static void key_callback_dispatch(GLFWwindow *window, int key, int scancode, int action, int mods);
+        static void framebuffer_size_callback_dispatch(GLFWwindow *window, int width, int height);
+        static void mouse_cursor_callback_dispatch(GLFWwindow *window, double x, double y);
+        static void mouse_button_callback_dispatch(GLFWwindow *window, int button, int action, int mods);
+        static void key_callback_dispatch(GLFWwindow *window, int key, int scancode, int action, int mods);
 
-    static void error_callback(int, const char *description);
-    void framebuffer_size_callback(GLFWwindow *, int width, int height);
-    void mouse_cursor_callback(GLFWwindow *window, double x, double y);
-    void mouse_button_callback(GLFWwindow *window, int button, int action, int mods);
-    void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods);
+        static void error_callback(int, const char *description);
+        void framebuffer_size_callback(GLFWwindow *, int width, int height);
+        void mouse_cursor_callback(GLFWwindow *window, double x, double y);
+        void mouse_button_callback(GLFWwindow *window, int button, int action, int mods);
+        void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods);
 
-    void update_fbo_window() const;
-    void setup_vbo(GLint program_id);
-    void setup_screen_quad_vbo();
-    void bind_render_program_textures(const TextureArray &block_texture_array, TextureManager &texture_manager,
-                                      const std::string &texture_name) const;
-    void bind_screen_quad_texture() const;
+        void process_constant_input(GLFWwindow *window);
 
-    void update_selected_block_face(const float block_face[4]);
-    void update_view(GLint program_id);
-    void update_projection(GLint program_id);
-    static double to_rad(double degree_angle);
-    void process_constant_input(GLFWwindow *window);
-    GLFWwindow *init_glfw();
-    bool init_glew();
-    void setup_fbo();
+        void update_fbo_window() const;
 
-    int main(int argc, char **argv);
+        void update_selected_block_face(const float block_face[4]) const;
+        void update_view() const;
+        void update_projection();
+        static double to_rad(double degree_angle);
 
+        void init_render_vao();
+        void init_screen_vao();
 
-private:
-    GLFWwindow *window;
+        void bind_render_program_textures(const std::string &texture_name) const;
+        void bind_screen_quad_texture() const;
 
-    GLint window_width = 1920;
-    GLint window_height = 1080;
+        GLFWwindow *init_glfw();
+        bool init_glew();
+        void init_programs();
+        void init_fbo();
 
-    std::vector<Vertex> vertices;
-    std::vector<Vertex> quad_vertices;
+        int loop();
 
-    minimc::Mouse global_mouse;
-    minimc::Camera global_camera;
-    GLuint vao, vbo;
-    GLuint screen_quad_vao, screen_quad_vbo;
-    GLuint fbo, fbo_texture_id, fbo_depth_id, fbo_picking_id;
-    GLint global_program_id;
-    GLint block_texture_array_location, selected_block_texture_location;
-};
+    private:
+        GLFWwindow *window_;
+
+        GLint window_width_ = 1920;
+        GLint window_height_ = 1080;
+
+        std::vector<Vertex> render_vertices_;
+        std::vector<Vertex> screen_vertices_;
+
+        std::unique_ptr<Program> render_program_;
+        std::unique_ptr<Program> screen_program_;
+
+        std::unique_ptr<TextureArray> block_texture_array_;
+        std::unique_ptr<TextureManager> texture_manager_;
+
+        Mouse global_mouse_;
+        Camera global_camera_;
+
+        GLuint render_vao_, render_vbo_;
+        GLuint screen_vao_, screen_vbo_;
+
+        GLuint fbo_, fbo_texture_id_, fbo_depth_id_, fbo_picking_id_;
+
+        GLint block_texture_array_location_, selected_block_texture_location_;
+    };
+} // namespace minimc

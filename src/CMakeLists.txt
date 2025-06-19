@@ -3,6 +3,7 @@ target_sources(libmc PRIVATE
         program.cc program.hh
         shader.cc shader.hh
         camera.cc camera.hh
+        mouse.cc mouse.hh
         vertex.cc vertex.hh
         error_handling.hh)
 
