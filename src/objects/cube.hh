@@ -3,6 +3,7 @@
 #include <GL/glew.h>
 #include <map>
 #include <memory>
+#include <optional>
 #include <vector>
 #include "block_name_enum.hh"
 #include "face_type_enum.hh"
@@ -40,7 +41,7 @@ namespace minimc {
         bool add_cube_next_to(math::Vector4 selected_cube_face);
 
         bool insert_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
-        CubeInfo get_cube_info(math::Vector3 cube_position) const;
+        std::optional<CubeInfo> get_cube_info(math::Vector3 cube_position) const;
 
     private:
         position_cube_info_map position_cube_info_map_ = position_cube_info_map();

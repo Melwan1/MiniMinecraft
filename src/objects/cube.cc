@@ -1,5 +1,6 @@
 #include "cube.hh"
 
+#include <optional>
 #include <vector>
 
 namespace minimc {
@@ -96,32 +97,36 @@ namespace minimc {
         math::Vector3 cube_position = selected_cube_face;
         FaceType face_type = static_cast<FaceType>(selected_cube_face[3]);
 
-        CubeInfo cube_info = get_cube_info(cube_position);
+        std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
+
+        if (!cube_info.has_value()) {
+            return false;
+        }
 
         switch (face_type) {
             case FRONT:
-                cube_position[2] = cube_position[2] - cube_info.edge_size;
+                cube_position[2] = cube_position[2] - cube_info->edge_size;
                 break;
             case BACK:
-                cube_position[2] = cube_position[2] + cube_info.edge_size;
+                cube_position[2] = cube_position[2] + cube_info->edge_size;
                 break;
             case LEFT:
-                cube_position[0] = cube_position[0] - cube_info.edge_size;
+                cube_position[0] = cube_position[0] - cube_info->edge_size;
                 break;
             case RIGHT:
-                cube_position[0] = cube_position[0] + cube_info.edge_size;
+                cube_position[0] = cube_position[0] + cube_info->edge_size;
                 break;
             case BOTTOM:
-                cube_position[1] = cube_position[1] - cube_info.edge_size;
+                cube_position[1] = cube_position[1] - cube_info->edge_size;
                 break;
             case TOP:
-                cube_position[1] = cube_position[1] + cube_info.edge_size;
+                cube_position[1] = cube_position[1] + cube_info->edge_size;
                 break;
             default:
                 break;
         }
 
-        return add_cube_at(cube_position, cube_info.edge_size, cube_info.cube_type);
+        return add_cube_at(cube_position, cube_info->edge_size, cube_info->cube_type);
     }
 
     bool Cube::insert_cube_info(const math::Vector3 cube_position, CubeInfo cube_info) {
@@ -148,7 +153,19 @@ namespace minimc {
         return true;
     }
 
-    CubeInfo Cube::get_cube_info(const math::Vector3 cube_position) const {
+    std::optional<CubeInfo> Cube::get_cube_info(const math::Vector3 cube_position) const {
+        if (!position_cube_info_map_.contains(cube_position[0])) {
+            return std::nullopt;
+        }
+
+        if (!position_cube_info_map_.at(cube_position[0]).contains(cube_position[1])) {
+            return std::nullopt;
+        }
+
+        if (!position_cube_info_map_.at(cube_position[0]).at(cube_position[1]).contains(cube_position[2])) {
+            return std::nullopt;
+        }
+
         return position_cube_info_map_.at(cube_position[0]).at(cube_position[1]).at(cube_position[2]);
     }
 

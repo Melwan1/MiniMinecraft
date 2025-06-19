@@ -52,6 +52,7 @@ namespace minimc {
         GLFWwindow *init_glfw();
         bool init_glew();
         void init_programs();
+        void init_uniform_locations();
         void init_fbo();
 
         int loop();
@@ -73,6 +74,9 @@ namespace minimc {
 
         std::unique_ptr<TextureArray> block_texture_array_;
         std::unique_ptr<TextureManager> texture_manager_;
+
+        // Uniform locations
+        GLint selected_block_face_loc_, view_loc_, proj_loc_;
 
         Mouse global_mouse_;
         Camera global_camera_;

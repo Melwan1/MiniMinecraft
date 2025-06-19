@@ -205,8 +205,7 @@ namespace minimc {
         selected_block_face_[2] = block_face[2];
         selected_block_face_[3] = block_face[3];
 
-        const GLint view_loc = glGetUniformLocation(render_program_->get_id(), "selected_block_face");
-        glUniform4fv(view_loc, 1, block_face);
+        glUniform4fv(selected_block_face_loc_, 1, block_face);
     }
 
     void Game::update_fbo_window() const {
@@ -227,8 +226,7 @@ namespace minimc {
 
         const GLfloat *model_view_ptr = model_view.to_array();
         // Send to render shader -> model_projection_matrix
-        const GLint view_loc = glGetUniformLocation(render_program_->get_id(), "model_projection_matrix");
-        glUniformMatrix4fv(view_loc, 1, GL_FALSE, model_view_ptr);
+        glUniformMatrix4fv(view_loc_, 1, GL_FALSE, model_view_ptr);
     }
 
     void Game::update_projection() {
@@ -240,8 +238,7 @@ namespace minimc {
         const GLfloat *proj_ptr = proj.to_array();
 
         // Send to shader -> projection_matrix
-        const GLint proj_loc = glGetUniformLocation(render_program_->get_id(), "projection_matrix");
-        glUniformMatrix4fv(proj_loc, 1, GL_FALSE, proj_ptr);
+        glUniformMatrix4fv(proj_loc_, 1, GL_FALSE, proj_ptr);
     }
 
     double Game::to_rad(const double degree_angle) { return degree_angle * std::numbers::pi / 180.0f; }
@@ -256,9 +253,11 @@ namespace minimc {
         glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 3);
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
-        // For Fullscreen
+        // Get monitor dimensions
         GLFWmonitor *primaryMonitor = glfwGetPrimaryMonitor();
         const GLFWvidmode *mode = glfwGetVideoMode(primaryMonitor);
+
+        // For Fullscreen
         // window_ = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primaryMonitor, nullptr);
 
         window_width_ = mode->width;
@@ -306,6 +305,12 @@ namespace minimc {
         screen_shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/shaders/screen_quad.frag"));
 
         screen_program_ = Program::make_program(screen_shaders);
+    }
+
+    void Game::init_uniform_locations() {
+        selected_block_face_loc_ = glGetUniformLocation(render_program_->get_id(), "selected_block_face");
+        view_loc_ = glGetUniformLocation(render_program_->get_id(), "model_projection_matrix");
+        proj_loc_ = glGetUniformLocation(render_program_->get_id(), "projection_matrix");
     }
 
     void Game::init_textures() {
@@ -465,6 +470,9 @@ namespace minimc {
         init_programs();
         // Activation of the render program first
         render_program_->use();
+
+        // Initialization of the locations of the shader uniforms once
+        init_uniform_locations();
 
         // Initialization of the Frame Buffer Object
         init_fbo();
