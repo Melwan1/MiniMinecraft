@@ -23,7 +23,7 @@ public:
 
     Cube(const texture_id_map &map);
 
-    void add_point(float x, float y, float z, float u, float v, int texture_index);
+    void add_point(float x, float y, float z, float u, float v, int texture_index, FaceType face_type);
     void add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
                   minimc::math::Vector3 point4, BlockName cube_type, FaceType face_type);
     void add_cube_at(const minimc::math::Vector3 &position, float edge_size, BlockName cube_type);

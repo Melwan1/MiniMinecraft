@@ -1,20 +1,21 @@
-#version 410 core
+#version 450
 
 uniform sampler2DArray block_texture;
 uniform sampler2D selected_block_texture;
-uniform int selected_block_id;
+uniform vec4 selected_block_face;
 
 in vec2 uv;
+flat in vec3 cube_pos;
 flat in int texture_index;
-flat in int object_id;
+flat in int object_face_type;
 
 layout (location = 0) out vec4 output_color;
-layout (location = 1) out int output_id;
+layout (location = 1) out vec4 output_cube;
 
 void main() {
     vec4 block_color = texture(block_texture, vec3(uv, texture_index));
 
-    if (object_id == selected_block_id) {
+    if (vec4(cube_pos, object_face_type) == selected_block_face) {
         vec4 overlay_color = texture(selected_block_texture, uv);
 
         output_color = block_color + overlay_color;
@@ -23,5 +24,6 @@ void main() {
         output_color = block_color;
     }
 
-    output_id = object_id;
+    output_cube = vec4(vec3(cube_pos), float(object_face_type));
+//    output_cube = vec4(2.0, 2.0, 2.0, 2.0);
 }

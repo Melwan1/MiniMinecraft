@@ -16,6 +16,8 @@
 
 void update_fbo_window();
 
+GLFWwindow *window;
+
 GLint window_width = 1920;
 GLint window_height = 1080;
 
@@ -42,9 +44,9 @@ void framebuffer_size_callback(GLFWwindow *, int width, int height) {
     update_fbo_window();
 }
 
-void update_selected_block_id(int block_id) {
-    const GLint view_loc = glGetUniformLocation(global_program_id, "selected_block_id");
-    glUniform1i(view_loc, block_id);
+void update_selected_block_face(const float block_face[4]) {
+    const GLint view_loc = glGetUniformLocation(global_program_id, "selected_block_face");
+    glUniform4fv(view_loc, 1, block_face);
 }
 
 void update_view(const GLint program_id) {
@@ -205,7 +207,7 @@ GLFWwindow *init_glfw() {
     // GLFWwindow* window = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primaryMonitor,
     // nullptr);
 
-    GLFWwindow *window = glfwCreateWindow(window_width, window_height, "GLFW Window - MiniMC", nullptr, nullptr);
+    window = glfwCreateWindow(window_width, window_height, "GLFW Window - MiniMC", nullptr, nullptr);
 
     glfwMakeContextCurrent(window);
     glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
@@ -222,7 +224,7 @@ GLFWwindow *init_glfw() {
 
     // Enable alpha
     glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    // glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); BEWARE, it fucks the framebuffers up especially object picking
 
     return window;
 }
@@ -236,9 +238,11 @@ void setup_fbo() {
     // Create color attachment (RGBA8 or something)
     glGenTextures(1, &fbo_texture_id);
     glBindTexture(GL_TEXTURE_2D, fbo_texture_id);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width, window_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width, window_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, fbo_texture_id, 0);
 
     // Create depth renderbuffer
@@ -250,7 +254,11 @@ void setup_fbo() {
     // Create picking id texture
     glGenTextures(1, &fbo_picking_id);
     glBindTexture(GL_TEXTURE_2D, fbo_picking_id);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32I, window_width, window_height, 0, GL_RED_INTEGER, GL_INT, nullptr);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, window_width, window_height, 0, GL_RGBA, GL_FLOAT, nullptr);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, fbo_picking_id, 0);
 
     constexpr GLenum drawBuffers[2] = {GL_COLOR_ATTACHMENT0, GL_COLOR_ATTACHMENT1};
@@ -265,10 +273,12 @@ void setup_fbo() {
 
 void update_fbo_window() {
     glBindTexture(GL_TEXTURE_2D, fbo_texture_id);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, window_width, window_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width, window_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     // Similarly for the picking attachment:
     glBindTexture(GL_TEXTURE_2D, fbo_picking_id);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_R32I, window_width, window_height, 0, GL_RED_INTEGER, GL_INT, nullptr);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, window_width, window_height, 0, GL_RGBA, GL_FLOAT, nullptr);
+
+    glfwSwapBuffers(window);
 }
 
 void setup_vbo(const GLint program_id) {
@@ -285,17 +295,21 @@ void setup_vbo(const GLint program_id) {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
 
-    // vec2 float uv
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
+    // vec3 float cube_position
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
-    // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
-    glVertexAttribIPointer(2, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float)));
+    // vec2 float uv
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (6 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
     // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
-    glVertexAttribIPointer(3, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float) + sizeof(int)));
+    glVertexAttribIPointer(3, 1, GL_INT, sizeof(Vertex), (void *) (8 * sizeof(float)));
     glEnableVertexAttribArray(3);
+
+    // int face_type !! WARNING AttribIPointer and not AttribPointer ... !!
+    glVertexAttribIPointer(4, 1, GL_INT, sizeof(Vertex), (void *) (8 * sizeof(float) + (1 * sizeof(int))));
+    glEnableVertexAttribArray(4);
 
     update_view(program_id);
     update_projection(program_id);
@@ -317,17 +331,21 @@ void setup_screen_quad_vbo() {
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), static_cast<void *>(nullptr));
     glEnableVertexAttribArray(0);
 
-    // vec2 float uv
-    glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
+    // vec3 float cube_position
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
     glEnableVertexAttribArray(1);
 
-    // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
-    glVertexAttribIPointer(2, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float)));
+    // vec2 float uv
+    glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (6 * sizeof(float)));
     glEnableVertexAttribArray(2);
 
     // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
-    glVertexAttribIPointer(3, 1, GL_INT, sizeof(Vertex), (void *) (5 * sizeof(float) + sizeof(int)));
+    glVertexAttribIPointer(3, 1, GL_INT, sizeof(Vertex), (void *) (8 * sizeof(float)));
     glEnableVertexAttribArray(3);
+
+    // int face_type !! WARNING AttribIPointer and not AttribPointer ... !!
+    glVertexAttribIPointer(4, 1, GL_INT, sizeof(Vertex), (void *) (8 * sizeof(float) + (1 * sizeof(int))));
+    glEnableVertexAttribArray(4);
 
     glBindVertexArray(0); // optional: unbind
 }
@@ -386,8 +404,6 @@ int main(const int argc, char **argv) {
 
     TextureManager texture_manager = TextureManager("textures/ui/");
 
-    update_selected_block_id(1);
-
     block_texture_array_location = glGetUniformLocation(global_program_id, "block_texture");
     selected_block_texture_location = glGetUniformLocation(global_program_id, "selected_block_texture");
     bind_render_program_textures(block_texture_array, texture_manager, "selection");
@@ -414,6 +430,7 @@ int main(const int argc, char **argv) {
     // Set up VBO for quad
     setup_screen_quad_vbo();
 
+    // float last_block_face[4];
 
     while (!glfwWindowShouldClose(window)) {
         if (global_mouse.focused == false) {
@@ -430,18 +447,33 @@ int main(const int argc, char **argv) {
         // Bind Framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, fbo);
 
-        // background color (Black for FBO)
-        glClearColor(0.5f, 0.1f, 0.5f, 1.0f);
+        // Background color
+        glClearColor(0.5f, 0.1f, 0.5f, 0.99f);
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
         glDrawArrays(GL_TRIANGLES, 0, vertices.size());
 
         // Read FBO for picking ids
         glReadBuffer(GL_COLOR_ATTACHMENT1);
-        int pixel_id = 0; // default if nothing is picked
+
+        float pixel_block_face[4]; // default if nothing is picked
         int x = window_width / 2;
         int y = window_height - (window_height / 2);
-        glReadPixels(x, y, 1, 1, GL_RED_INTEGER, GL_INT, &pixel_id);
-        update_selected_block_id(pixel_id);
+        glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
+
+        update_selected_block_face(pixel_block_face);
+
+        // if (last_block_face[0] != pixel_block_face[0] || last_block_face[1] != pixel_block_face[1] ||
+        //     last_block_face[2] != pixel_block_face[2] || last_block_face[3] != pixel_block_face[3]) {
+        //     last_block_face[0] = pixel_block_face[0];
+        //     last_block_face[1] = pixel_block_face[1];
+        //     last_block_face[2] = pixel_block_face[2];
+        //     last_block_face[3] = pixel_block_face[3];
+        //
+        //     std::cout << "PIXEL SELECTED : " << pixel_block_face[0] << " " << pixel_block_face[1] << " "
+        //           << pixel_block_face[2] << " " << pixel_block_face[3] << std::endl;
+        //     update_selected_block_face(pixel_block_face);
+        // }
 
         float depth_value = 0.0f;
         glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);
@@ -449,7 +481,7 @@ int main(const int argc, char **argv) {
         // std::cout << "Depth at (" << x << ", " << y << ") is: " << depth_value << std::endl;
 
         // Bind default framebuffer in case of error and render to screen the previous texture
-        glClearColor(1.0f, 0.0f, 0.0f, 1.0f);
+        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
 
         // Unbind framebuffer
         glBindFramebuffer(GL_FRAMEBUFFER, 0);
