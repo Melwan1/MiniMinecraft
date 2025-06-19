@@ -1,4 +1,5 @@
 target_sources(libmc PRIVATE
+        game.cc game.hh
         program.cc program.hh
         shader.cc shader.hh
         camera.cc camera.hh
