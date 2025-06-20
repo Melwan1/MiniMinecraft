@@ -52,7 +52,7 @@ namespace minimc {
     bool Cube::add_cube_at(const math::Vector3 &position, const float edge_size, const BlockName cube_type) {
         position_ = position;
 
-        if (!insert_cube_info(position, CubeInfo(edge_size, cube_type))) {
+        if (!insert_cube_info(position, CubeInfo(edge_size, cube_type, size_))) {
             return false;
         }
 
@@ -90,27 +90,58 @@ namespace minimc {
         add_face(minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y + l, z + l},
                  minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y + l, z}, cube_type, TOP);
 
-        id_++;
+        size_++;
         return true;
     }
 
     // FIXME: NOT OPTIMAL AT ALL
     bool Cube::remove_cube_at(const math::Vector3 &cube_position) {
 
-        bool has_removed = false;
+        if (vector_.empty()) {
+            std::cerr << "No cube to remove" << std::endl;
+            return false;
+        }
 
-        std::ranges::remove_if(vector_, [&](const Vertex &vertex) {
-            const bool is_from_cube = (vertex.cube_x == cube_position[0] && vertex.cube_y == cube_position[1] &&
-                                       vertex.cube_z == cube_position[2]);
+        std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
 
-            if (is_from_cube) {
-                has_removed = true;
+        if (!cube_info.has_value()) {
+            std::cerr << "Cannot find cube info" << std::endl;
+            return false;
+        }
+
+        static constexpr int vertices_per_cube = (3 * 2) * 6; // 2 triangles for 6 faces
+
+        const int cube_index = cube_info->index;
+
+        const auto last_vertex = vector_[vertices_per_cube * size_ - 1];
+        const math::Vector3 last_cube_position = {last_vertex.cube_x, last_vertex.cube_y, last_vertex.cube_z};
+
+        std::optional<CubeInfo> last_cube_info = get_cube_info(last_cube_position);
+
+        if (!last_cube_info.has_value()) {
+            std::cerr << "Cannot find last cube info" << std::endl;
+            return false;
+        }
+
+        const int last_cube_index = last_cube_info->index;
+
+        if (cube_index != last_cube_index) {
+            // cube to remove is not the last one
+
+            for (int i = vertices_per_cube - 1; i >= 0; --i) {
+                vector_[cube_index * vertices_per_cube + i] = vector_[last_cube_index * vertices_per_cube + i];
             }
 
-            return is_from_cube;
-        });
+            // Update last cube index
+            last_cube_info->index = cube_index;
+            update_cube_info(last_cube_position, last_cube_info.value());
+        }
 
-        return has_removed;
+        remove_cube_info(cube_position);
+
+        size_--;
+        vector_.resize(vertices_per_cube * size_);
+        return true;
     }
 
     bool Cube::add_cube_next_to(math::Vector4 selected_cube_face) {
@@ -170,6 +201,11 @@ namespace minimc {
         }
 
         position_cube_info_map_.at(x).at(y).erase(z);
+        return true;
+    }
+
+    bool Cube::update_cube_info(const math::Vector3 cube_position, CubeInfo cube_info) {
+        position_cube_info_map_.at(cube_position[0]).at(cube_position[1]).insert_or_assign(cube_position[2], cube_info);
         return true;
     }
 

@@ -123,10 +123,9 @@ namespace minimc {
                     // global_mouse_.focused = false;
                     // global_mouse_.first_mouse = true;
 
-                    // Delete a block
-                    if (cubes_->remove_cube_at(selected_block_face_)) {
-                        cubes_->remove_cube_info(selected_block_face_);
-
+                    // Delete a blocks
+                    const math::Vector3 selected_block = selected_block_face_;
+                    if (cubes_->remove_cube_at(selected_block)) {
                         render_vertices_ = cubes_->get_vector();
                         update_render_vao();
 

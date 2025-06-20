@@ -21,6 +21,7 @@ namespace minimc {
     struct CubeInfo {
         float edge_size;
         BlockName cube_type;
+        int index;
     };
 
     class Cube {
@@ -44,6 +45,7 @@ namespace minimc {
         bool remove_cube_at(const math::Vector3 &cube_position);
 
         bool remove_cube_info(math::Vector3 cube_position);
+        bool update_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
         bool insert_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
         std::optional<CubeInfo> get_cube_info(math::Vector3 cube_position) const;
 
@@ -52,7 +54,7 @@ namespace minimc {
         texture_id_map look_up_texture_ids_ = texture_id_map();
         math::Vector3 position_;
         std::vector<Vertex> vector_ = std::vector<Vertex>();
-        int id_ = 1;
+        int size_ = 0;
     };
 
 } // namespace minimc
