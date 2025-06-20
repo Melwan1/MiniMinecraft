@@ -1,4 +1,4 @@
-#version 450
+#version 410 core
 
 uniform sampler2DArray block_texture;
 uniform sampler2D selected_block_texture;
@@ -25,5 +25,4 @@ void main() {
     }
 
     output_cube = vec4(vec3(cube_pos), float(object_face_type));
-//    output_cube = vec4(2.0, 2.0, 2.0, 2.0);
 }

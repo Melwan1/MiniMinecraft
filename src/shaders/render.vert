@@ -1,4 +1,4 @@
-#version 450
+#version 410 core
 
 uniform mat4 projection_matrix;
 uniform mat4 model_projection_matrix;

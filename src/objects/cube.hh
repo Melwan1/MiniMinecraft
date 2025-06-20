@@ -16,7 +16,8 @@ namespace minimc {
             // {"grass_block_top", {{"grass", {"top"}}}},
             {"grass_block_top_plains", {{GRASS, {TOP}}, {MOSS, {ALL}}}},
             {"grass_block_side", {{GRASS, {SIDE}}}},
-            {"dirt", {{GRASS, {BOTTOM}}, {DIRT, {ALL}}}}};
+            {"dirt", {{GRASS, {BOTTOM}}, {DIRT, {ALL}}}},
+            {"stone", {{STONE, {ALL}}}}};
 
     struct CubeInfo {
         float edge_size;

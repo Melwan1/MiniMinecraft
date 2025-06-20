@@ -23,7 +23,14 @@ namespace minimc {
 
     void Program::print_logs(std::ostream &ostr) const { ostr << "program " << id_ << " logs:\n" << logs_ << "\n"; }
 
-    void Program::use() const { glUseProgram(id_); }
+    void Program::use() const {
+        GLint current_program;
+        glGetIntegerv(GL_CURRENT_PROGRAM, &current_program);
+
+        if (current_program != id_) {
+            glUseProgram(id_);
+        }
+    }
 
     std::unique_ptr<Program> Program::make_program(const std::vector<std::unique_ptr<Shader>> &shaders) {
         return std::make_unique<Program>(shaders);

@@ -8,6 +8,7 @@ namespace minimc {
         DIRT,
         GRASS,
         MOSS,
+        STONE,
     };
 
 }

@@ -96,12 +96,12 @@ namespace minimc {
         const float rad_yaw = to_rad(global_camera_.yaw);
         const float rad_pitch = to_rad(global_camera_.pitch);
 
-        const minimc::math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
-                                              std::sin(rad_yaw) * std::cos(rad_pitch)};
+        const math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
+                                      std::sin(rad_yaw) * std::cos(rad_pitch)};
 
         global_camera_.looking_direction = direction.normalize();
         global_camera_.forward =
-                minimc::math::Vector3{global_camera_.looking_direction[0], 0.0f, global_camera_.looking_direction[2]}
+                math::Vector3{global_camera_.looking_direction[0], 0.0f, global_camera_.looking_direction[2]}
                         .normalize();
         global_camera_.right = global_camera_.forward.cross_product(global_camera_.up).normalize();
 
@@ -184,7 +184,7 @@ namespace minimc {
     void Game::process_constant_input(GLFWwindow *window) {
         static constexpr float speed = 0.05f;
 
-        minimc::math::Vector3 total_movement = {0.0f, 0.0f, 0.0f};
+        math::Vector3 total_movement = {0.0f, 0.0f, 0.0f};
 
         // Front and back movement (along camera's forward direction)
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
@@ -226,6 +226,11 @@ namespace minimc {
         // Object-picking texture attachment
         glBindTexture(GL_TEXTURE_2D, fbo_picking_id_);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, window_width_, window_height_, 0, GL_RGBA, GL_FLOAT, nullptr);
+
+        screen_program_->use();
+        glUniform1i(window_height_loc_, window_height_);
+        glUniform1i(window_width_loc_, window_width_);
+        render_program_->use();
 
         glfwSwapBuffers(window_);
     }
@@ -331,9 +336,18 @@ namespace minimc {
     }
 
     void Game::init_uniform_locations() {
+        // Render program uniforms
         selected_block_face_loc_ = glGetUniformLocation(render_program_->get_id(), "selected_block_face");
         view_loc_ = glGetUniformLocation(render_program_->get_id(), "model_projection_matrix");
         proj_loc_ = glGetUniformLocation(render_program_->get_id(), "projection_matrix");
+
+        // Textures
+        block_texture_array_location_ = glGetUniformLocation(render_program_->get_id(), "block_texture");
+        selected_block_texture_location_ = glGetUniformLocation(render_program_->get_id(), "selected_block_texture");
+
+        // Screen program uniforms
+        window_height_loc_ = glGetUniformLocation(screen_program_->get_id(), "window_height");
+        window_width_loc_ = glGetUniformLocation(screen_program_->get_id(), "window_width");
     }
 
     void Game::init_textures() {
@@ -342,8 +356,6 @@ namespace minimc {
 
         texture_manager_ = TextureManager::make_unique("textures/ui/");
 
-        block_texture_array_location_ = glGetUniformLocation(render_program_->get_id(), "block_texture");
-        selected_block_texture_location_ = glGetUniformLocation(render_program_->get_id(), "selected_block_texture");
         bind_render_program_textures("selection");
     }
 
@@ -508,6 +520,8 @@ namespace minimc {
         cubes_->add_cube_at(math::Vector3{1, 1, 1}, 1.0f, GRASS);
         cubes_->add_cube_at(math::Vector3{-4, -4, -4}, 3.0f, DIRT);
         cubes_->add_cube_at(math::Vector3{2, -3, -1}, 0.5f, MOSS);
+        cubes_->add_cube_at(math::Vector3{1, 0, 1}, 1.0f, DIRT);
+        cubes_->add_cube_at(math::Vector3{1, -1, 1}, 1.0f, STONE);
         render_vertices_ = cubes_->get_vector();
 
         // Generate quad with 2 triangles
@@ -536,6 +550,8 @@ namespace minimc {
                 continue;
             }
 
+            render_program_->use();
+
             process_constant_input(window_);
             update_view();
 
@@ -554,9 +570,9 @@ namespace minimc {
             // Read FBO for picking ids
             glReadBuffer(GL_COLOR_ATTACHMENT1);
 
-            float pixel_block_face[4]; // default if nothing is picked
-            int x = window_width_ / 2;
-            int y = window_height_ - (window_height_ / 2);
+            float pixel_block_face[4];
+            const int x = window_width_ / 2;
+            const int y = window_height_ - (window_height_ / 2);
             glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
 
             update_selected_block_face(pixel_block_face);
@@ -601,13 +617,10 @@ namespace minimc {
             glDrawArrays(GL_TRIANGLE_STRIP, 0, screen_vertices_.size());
 
             glEnable(GL_DEPTH_TEST);
-            render_program_->use();
 
             glfwSwapBuffers(window_);
             glfwPollEvents();
         }
-
-        // glDeleteTextures(1, &texture_id);
 
         return 0;
     }

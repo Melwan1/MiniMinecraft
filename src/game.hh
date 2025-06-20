@@ -17,7 +17,6 @@ namespace minimc {
 
     class Game {
     public:
-        void init_textures();
         Game();
         static std::unique_ptr<Game> make_unique();
 
@@ -33,16 +32,13 @@ namespace minimc {
         void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods);
 
         void process_constant_input(GLFWwindow *window);
-
         void update_fbo_window() const;
 
         void update_selected_block_face(const float block_face[4]);
         void update_view() const;
         void update_projection();
-        static double to_rad(double degree_angle);
 
-        void init_render_vao();
-        void init_screen_vao();
+        static double to_rad(double degree_angle);
 
         void update_render_vao() const;
 
@@ -53,6 +49,9 @@ namespace minimc {
         bool init_glew();
         void init_programs();
         void init_uniform_locations();
+        void init_textures();
+        void init_render_vao();
+        void init_screen_vao();
         void init_fbo();
 
         int loop();
@@ -77,6 +76,7 @@ namespace minimc {
 
         // Uniform locations
         GLint selected_block_face_loc_, view_loc_, proj_loc_;
+        GLint window_height_loc_, window_width_loc_;
 
         Mouse global_mouse_;
         Camera global_camera_;
