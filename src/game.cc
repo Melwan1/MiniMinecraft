@@ -63,6 +63,7 @@ namespace minimc {
         window_height_ = height;
 
         update_fbo_window();
+        update_projection();
     }
 
     void Game::mouse_cursor_callback(GLFWwindow *window, const double x, const double y) {
@@ -241,9 +242,21 @@ namespace minimc {
     }
 
     void Game::update_projection() {
-        constexpr float left = -1.0f, right = 1.0f;
-        constexpr float bottom = -1.0f, top = 1.0f;
-        constexpr float near = 1.0f, far = 100.0f;
+        // -1.0f 1.0f is for square ratio
+        float ratio = static_cast<float>(window_width_) / static_cast<float>(window_height_);
+
+        float left = -1.0f, right = 1.0f;
+        float bottom = -1.0f, top = 1.0f;
+        float near = 1.0f, far = 100.0f;
+
+        // For different aspect ratios adapt the perspective to always perceive cubes
+        if (ratio > 1.0f) {
+            bottom = bottom / ratio;
+            top = top / ratio;
+        } else if (ratio < 1.0f) {
+            left = left * ratio;
+            right = right * ratio;
+        }
 
         const math::Matrix4 proj = math::frustum(left, right, bottom, top, near, far);
         const GLfloat *proj_ptr = proj.to_array();

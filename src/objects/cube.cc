@@ -189,7 +189,7 @@ namespace minimc {
         }
 
         if (position_cube_info_map_.at(x).at(y).contains(z)) {
-            std::cout << "It shouldn't have a cube here" << std::endl;
+            std::cerr << "It shouldn't have a cube here" << std::endl;
             return false;
         }
 
