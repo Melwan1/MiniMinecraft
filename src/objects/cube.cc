@@ -1,5 +1,6 @@
 #include "cube.hh"
 
+#include <algorithm>
 #include <optional>
 #include <vector>
 
@@ -15,8 +16,8 @@ namespace minimc {
                          const int texture_index, const FaceType face_type) {
         vector_.emplace_back(x, y, z, position_[0], position_[1], position_[2], u, v, texture_index, face_type);
     }
-    void Cube::add_face(minimc::math::Vector3 point1, minimc::math::Vector3 point2, minimc::math::Vector3 point3,
-                        minimc::math::Vector3 point4, const BlockName cube_type, const FaceType initial_face_type) {
+    void Cube::add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
+                        const BlockName cube_type, const FaceType initial_face_type) {
 
         FaceType face_type = initial_face_type;
         int texture_index;
@@ -93,6 +94,25 @@ namespace minimc {
         return true;
     }
 
+    // FIXME: NOT OPTIMAL AT ALL
+    bool Cube::remove_cube_at(const math::Vector3 &cube_position) {
+
+        bool has_removed = false;
+
+        std::ranges::remove_if(vector_, [&](const Vertex &vertex) {
+            const bool is_from_cube = (vertex.cube_x == cube_position[0] && vertex.cube_y == cube_position[1] &&
+                                       vertex.cube_z == cube_position[2]);
+
+            if (is_from_cube) {
+                has_removed = true;
+            }
+
+            return is_from_cube;
+        });
+
+        return has_removed;
+    }
+
     bool Cube::add_cube_next_to(math::Vector4 selected_cube_face) {
         math::Vector3 cube_position = selected_cube_face;
         FaceType face_type = static_cast<FaceType>(selected_cube_face[3]);
@@ -127,6 +147,30 @@ namespace minimc {
         }
 
         return add_cube_at(cube_position, cube_info->edge_size, cube_info->cube_type);
+    }
+
+    bool Cube::remove_cube_info(const math::Vector3 cube_position) {
+        const float x = cube_position[0];
+        const float y = cube_position[1];
+        const float z = cube_position[2];
+
+        if (!position_cube_info_map_.contains(x)) {
+            std::cerr << "It should have a cube here" << std::endl;
+            return false;
+        }
+
+        if (!position_cube_info_map_.at(x).contains(y)) {
+            std::cerr << "It should have a cube here" << std::endl;
+            return false;
+        }
+
+        if (!position_cube_info_map_.at(x).at(y).contains(z)) {
+            std::cerr << "It should have a cube here" << std::endl;
+            return false;
+        }
+
+        position_cube_info_map_.at(x).at(y).erase(z);
+        return true;
     }
 
     bool Cube::insert_cube_info(const math::Vector3 cube_position, CubeInfo cube_info) {

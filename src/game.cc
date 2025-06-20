@@ -121,6 +121,16 @@ namespace minimc {
                     // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
                     // global_mouse_.focused = false;
                     // global_mouse_.first_mouse = true;
+
+                    // Delete a block
+                    if (cubes_->remove_cube_at(selected_block_face_)) {
+                        cubes_->remove_cube_info(selected_block_face_);
+
+                        render_vertices_ = cubes_->get_vector();
+                        update_render_vao();
+
+                        std::cout << "Removed block" << std::endl;
+                    }
                 }
                 // Window is not focused -> mouse will not be visible and game "resumed"
                 else {
@@ -137,6 +147,7 @@ namespace minimc {
                 // Window is focused -> mouse will be visible and game "stopped"
                 if (global_mouse_.focused) {
 
+                    // Create a new block
                     if (cubes_->add_cube_next_to(selected_block_face_)) {
                         render_vertices_ = cubes_->get_vector();
                         update_render_vao();

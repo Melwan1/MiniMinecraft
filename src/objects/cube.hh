@@ -40,6 +40,10 @@ namespace minimc {
         bool add_cube_at(const math::Vector3 &position, float edge_size, BlockName cube_type);
         bool add_cube_next_to(math::Vector4 selected_cube_face);
 
+        // FIXME: NOT OPTIMAL AT ALL
+        bool remove_cube_at(const math::Vector3 &cube_position);
+
+        bool remove_cube_info(math::Vector3 cube_position);
         bool insert_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
         std::optional<CubeInfo> get_cube_info(math::Vector3 cube_position) const;
 
