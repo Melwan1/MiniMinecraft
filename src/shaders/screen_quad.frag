@@ -8,11 +8,107 @@ uniform int window_height;
 
 in vec2 uv;
 
+int CHAR_WIDTH = 5;
+int CHAR_HEIGHT = 7;
+int PADDED_CHAR_WIDTH = CHAR_WIDTH + 1;
+int PADDED_CHAR_HEIGHT = CHAR_HEIGHT + 1;
+
+
+// represent each pixel line by an bitmap integer
+// because each row has 5 pixels, each element goes from 0 to 31 and the bit of index i represents if the pixel at index i is lit.
+const int font_data[36 * 7] = int[](
+    // integers from 0 to 9
+    14, 17, 17, 17, 17, 17, 14,
+    4, 12, 4, 4, 4, 4, 14,
+    14, 17, 1, 2, 4, 8, 31,
+    14, 17, 1, 6, 1, 17, 14,
+    2, 6, 10, 18, 31, 2, 2,
+    31, 16, 30, 1, 1, 17, 14,
+    6, 8, 16, 30, 17, 17, 14,
+    31, 1, 2, 4, 8, 8, 8,
+    14, 17, 17, 14, 17, 17, 14,
+    // letters from A to Z
+    14, 17, 17, 15, 1, 2, 12,
+    14, 17, 17, 31, 17, 17, 17,
+    30, 17, 17, 30, 17, 17, 30,
+    14, 17, 16, 16, 16, 17, 14,
+    28, 18, 17, 17, 17, 18, 28,
+    31, 16, 16, 30, 16, 16, 31,
+    31, 16, 16, 30, 16, 16, 16,
+    17, 17, 17, 31, 17, 17, 17,
+    14, 4, 4, 4, 4, 4, 14,
+    16, 16, 16, 16, 16, 16, 31,
+    17, 27, 21, 17, 17, 17, 17,
+    17, 25, 21, 19, 17, 17, 17,
+    14, 17, 17, 17, 17, 17, 14,
+    30, 17, 17, 30, 16, 16, 16,
+    30, 17, 17, 30, 20, 18, 17,
+    14, 17, 16, 14, 1, 17, 14,
+    31, 4, 4, 4, 4, 4, 4,
+    17, 17, 17, 17, 17, 17, 14,
+    17, 17, 10, 4, 10, 17, 17,
+    17, 17, 10, 4, 4, 4, 4,
+    31, 1, 2, 4, 8, 16, 31,
+    // other characters : ' ', ':', '.', '-', '+', '/'
+    0, 0, 0, 0, 0, 0, 0,
+    0, 12, 12, 0, 12, 12, 0,
+    0, 0, 0, 0, 0, 12, 12,
+    0, 0, 0, 14, 0, 0, 0,
+    0, 4, 4, 31, 4, 4, 0,
+    1, 2, 2, 4, 8, 8, 16
+);
+
+bool isPixelLit(int char_index, int pixel_x, int pixel_y) {
+    if (char_index < 0 || char_index >= 36 || pixel_x < 0 || pixel_x >= CHAR_WIDTH || pixel_y < 0 || pixel_y >= CHAR_HEIGHT) {
+        return false;
+    }
+    int row_data = font_data[char_index * CHAR_HEIGHT + CHAR_HEIGHT - pixel_y - 1];
+    return ((row_data >> (CHAR_WIDTH - 1 - pixel_x)) & 1) == 1;
+}
+
+vec4 renderText(vec2 screen_pos, int text_start_x, int text_start_y, int text_scale) {
+    int text[9] = int[](19, 17, 20, 14, 12, 23, 10, 15, 25); // MINECRAFT
+    int text_size = 9;
+
+    int pixel_x = int(screen_pos.x);
+    int pixel_y = int(screen_pos.y);
+
+    // calculate relative position to the start of the text
+    int relative_pos_x = pixel_x - text_start_x;
+    int relative_pos_y = pixel_y - text_start_y;
+
+    if (relative_pos_x < 0 || relative_pos_y < 0 || relative_pos_x >= text_size * PADDED_CHAR_WIDTH * text_scale || relative_pos_y >= CHAR_HEIGHT * text_scale) {
+        return vec4(0.0, 0.0, 0.0, 0.0);
+    }
+
+    // calculate the character index the pixel is in
+    int char_index = relative_pos_x / (PADDED_CHAR_WIDTH * text_scale);
+    if (char_index >= text_size) {
+        return vec4(0.0, 0.0, 0.0, 0.0);
+    }
+
+    int char_x = (relative_pos_x % (PADDED_CHAR_WIDTH * text_scale)) / text_scale;
+    int char_y = relative_pos_y / text_scale;
+
+    if (char_x >= CHAR_WIDTH) {
+        return vec4(0.0, 0.0, 0.0, 0.0);
+    }
+
+    if (isPixelLit(text[char_index], char_x, char_y)) {
+        return vec4(1.0, 1.0, 1.0, 1.0); // white text
+    }
+
+    return vec4(0.0, 0.0, 0.0, 0.0); // transparent
+}
+
 void main() {
     vec4 cursor_color;
 
     int pixel_x = abs(int(uv.x * window_width) - window_width / 2);
     int pixel_y = abs(int(uv.y * window_height) - window_height / 2);
+    vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
+    
+    vec4 text_color = renderText(screen_pos, 50, 50, 10);
 
     if (max(pixel_x, pixel_y) <= 8 && (pixel_x <= 1 || pixel_y <= 1))
     {
@@ -21,5 +117,5 @@ void main() {
         cursor_color = vec4(0, 0, 0, 0);
     }
 
-    output_color = texture(screen_texture, uv) + cursor_color;
+    output_color = texture(screen_texture, uv) + cursor_color + text_color;
 }

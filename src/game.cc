@@ -625,6 +625,7 @@ namespace minimc {
 
             glEnable(GL_DEPTH_TEST);
 
+
             glfwSwapBuffers(window_);
             glfwPollEvents();
         }
