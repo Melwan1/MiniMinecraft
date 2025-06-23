@@ -6,7 +6,7 @@
 
 namespace minimc {
 
-    const std::vector<Vertex>& Cube::get_vector() const { return vector_; }
+    const std::vector<Vertex> &Cube::get_vector() const { return vector_; }
 
     Cube::Cube(const texture_id_map &map) : look_up_texture_ids_(map) {}
 

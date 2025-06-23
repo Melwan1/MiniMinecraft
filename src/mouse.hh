@@ -8,4 +8,4 @@ namespace minimc {
         bool focused = true;
     };
 
-}
+} // namespace minimc

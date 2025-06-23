@@ -24,11 +24,8 @@ namespace minimc {
         BlockName cube_type;
         int index;
 
-        CubeInfo(float edge_size, BlockName cube_type, int index)
-            : edge_size(edge_size)
-            , cube_type(cube_type)
-            , index(index)
-        {}
+        CubeInfo(float edge_size, BlockName cube_type, int index) :
+            edge_size(edge_size), cube_type(cube_type), index(index) {}
     };
 
     class Cube {
@@ -39,7 +36,7 @@ namespace minimc {
         Cube(const texture_id_map &map);
         static std::unique_ptr<Cube> make_unique(const texture_id_map &map);
 
-        const std::vector<Vertex>& get_vector() const;
+        const std::vector<Vertex> &get_vector() const;
 
         void add_point(float x, float y, float z, float u, float v, int texture_index, FaceType face_type);
         void add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
