@@ -61,6 +61,7 @@ namespace minimc {
 
         GLint window_width_ = 1920;
         GLint window_height_ = 1080;
+        float aspect_ratio_;
 
         math::Vector4 selected_block_face_;
 

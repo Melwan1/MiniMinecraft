@@ -59,11 +59,14 @@ namespace minimc {
 
     void Game::framebuffer_size_callback(GLFWwindow *, int width, int height) {
         glViewport(0, 0, width, height);
+        std::cout << "Framebuffer size: " << width << " x " << height << "\n";
         window_width_ = width;
         window_height_ = height;
+        aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
 
         update_fbo_window();
         update_projection();
+        glfwPostEmptyEvent();
     }
 
     void Game::mouse_cursor_callback(GLFWwindow *window, const double x, const double y) {
@@ -247,19 +250,17 @@ namespace minimc {
 
     void Game::update_projection() {
         // -1.0f 1.0f is for square ratio
-        float ratio = static_cast<float>(window_width_) / static_cast<float>(window_height_);
-
         float left = -1.0f, right = 1.0f;
         float bottom = -1.0f, top = 1.0f;
         float near = 1.0f, far = 100.0f;
 
         // For different aspect ratios adapt the perspective to always perceive cubes
-        if (ratio > 1.0f) {
-            bottom = bottom / ratio;
-            top = top / ratio;
-        } else if (ratio < 1.0f) {
-            left = left * ratio;
-            right = right * ratio;
+        if (aspect_ratio_ > 1.0f) {
+            bottom = bottom / aspect_ratio_;
+            top = top / aspect_ratio_;
+        } else if (aspect_ratio_ < 1.0f) {
+            left = left * aspect_ratio_;
+            right = right * aspect_ratio_;
         }
 
         const math::Matrix4 proj = math::frustum(left, right, bottom, top, near, far);
@@ -290,9 +291,15 @@ namespace minimc {
 
         window_width_ = mode->width;
         window_height_ = mode->height;
+
         window_ = glfwCreateWindow(window_width_, window_height_, "GLFW Window - MiniMC", nullptr, nullptr);
 
         glfwMakeContextCurrent(window_);
+
+        glfwGetFramebufferSize(window_, &window_width_, &window_height_);
+
+        glViewport(0, 0, window_width_, window_height_);
+        aspect_ratio_ = static_cast<float>(window_width_) / static_cast<float>(window_height_);
 
         glfwSetFramebufferSizeCallback(window_, framebuffer_size_callback_dispatch);
         glfwSetCursorPosCallback(window_, mouse_cursor_callback_dispatch);
