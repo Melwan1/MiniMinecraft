@@ -10,7 +10,6 @@ namespace minimc {
         int face_type;
 
         Vertex() = default;
-        Vertex(const Vertex &other) = default;
         Vertex(float x, float y, float z, float cube_x, float cube_y, float cube_z, float u, float v, int texture_index,
                int face_type);
     };
