@@ -569,7 +569,7 @@ namespace minimc {
             glBindFramebuffer(GL_FRAMEBUFFER, fbo_);
 
             // Background color
-            glClearColor(0.5f, 0.1f, 0.5f, 0.99f);
+            glClearColor(135.f / 255.f, 206.f / 255.f, 236.f / 255.f, 0.99f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             glDrawArrays(GL_TRIANGLES, 0, render_vertices_.size());
