@@ -295,9 +295,9 @@ namespace minimc {
         window_ = glfwCreateWindow(window_width_, window_height_, "GLFW Window - MiniMC", nullptr, nullptr);
 
         glfwMakeContextCurrent(window_);
-
-        glfwGetFramebufferSize(window_, &window_width_, &window_height_);
-
+        // The size of the framebuffer does not change when the resize window callback is called
+        // if the following line remains
+        // glfwGetFramebufferSize(window_, &window_width_, &window_height_);
         glViewport(0, 0, window_width_, window_height_);
         aspect_ratio_ = static_cast<float>(window_width_) / static_cast<float>(window_height_);
 
