@@ -72,6 +72,15 @@ namespace minimc {
 
         update_fbo_window();
         update_projection();
+
+        // Update the size of the UI
+        screen_->reset();
+        screen_->add_screen();
+        screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
+        screen_vertices_ = screen_->get_vector();
+
+        update_screen_vao();
+
         glfwPostEmptyEvent();
     }
 
@@ -472,10 +481,17 @@ namespace minimc {
 
     void Game::update_render_vao() const {
         glBindVertexArray(render_vao_);
-
-        glBindVertexArray(render_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
         glBufferData(GL_ARRAY_BUFFER, render_vertices_.size() * sizeof(Vertex), render_vertices_.data(),
+                     GL_STATIC_DRAW);
+
+        glBindVertexArray(0); // unbind
+    }
+
+    void Game::update_screen_vao() const {
+        glBindVertexArray(screen_vao_);
+        glBindBuffer(GL_ARRAY_BUFFER, screen_vbo_);
+        glBufferData(GL_ARRAY_BUFFER, screen_vertices_.size() * sizeof(ScreenVertex), screen_vertices_.data(),
                      GL_STATIC_DRAW);
 
         glBindVertexArray(0); // unbind
@@ -532,10 +548,10 @@ namespace minimc {
         render_vertices_ = cubes_->get_vector();
 
         // Generate quad with 2 triangles
-        Screen screen(this);
-        screen.add_screen();
-        screen.add_hotbar();
-        screen_vertices_ = screen.get_vector();
+        screen_ = Screen::make_unique();
+        screen_->add_screen();
+        screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
+        screen_vertices_ = screen_->get_vector();
 
         // Initialization of VAO for cubes
         init_render_vao();

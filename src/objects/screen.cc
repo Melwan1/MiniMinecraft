@@ -5,13 +5,13 @@
 #include <vector>
 
 #include "texture_type_enum.hh"
+#include "textures/texture.hh"
 
 namespace minimc {
 
     const std::vector<ScreenVertex> &Screen::get_vector() const { return vector_; }
 
-    Screen::Screen(Game *game) : game_(game) {}
-    std::unique_ptr<Screen> Screen::make_unique(Game *game) { return std::make_unique<Screen>(game); }
+    std::unique_ptr<Screen> Screen::make_unique() { return std::make_unique<Screen>(); }
 
     void Screen::add_point(const float x, const float y, const float z, const float u, const float v,
                            const TextureType texture_type) {
@@ -33,12 +33,12 @@ namespace minimc {
         size_++;
     }
 
-    void Screen::add_rectangle(float left_percent_bound, float width_percent, float up_percent_bound,
+    void Screen::add_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
                                float height_percent, int layer, TextureType texture_type) {
         float width_begin = left_percent_bound * 2 - 1;
         float width_end = (left_percent_bound + width_percent) * 2 - 1;
-        float height_begin = up_percent_bound * 2 - 1;
-        float height_end = (up_percent_bound + height_percent) * 2 - 1;
+        float height_begin = down_percent_bound * 2 - 1;
+        float height_end = (down_percent_bound + height_percent) * 2 - 1;
 
         const float layer_weight = layer * -0.1f;
 
@@ -51,8 +51,22 @@ namespace minimc {
         add_rectangle(0, 1, 0, 1, 0, SCREEN);
     }
 
-    void Screen::add_hotbar() {
-        add_rectangle(0.20f, 0.60f, 0.20f, 0.10f, 1, HOTBAR);
+    void Screen::add_hotbar(float aspect_ratio, Texture *hotbar_texture) {
+        // Aspect ratio of the hotbar texture
+        const float hotbar_aspect_ratio = hotbar_texture->get_width() / hotbar_texture->get_height();
+        // Percent of screen size from the bottom
+        const float down_percent_bound = 0.05f;
+        // Percent of screen size from the width
+        const float width_percent = 0.35f;
+        // The rest is calculated to respect the aspect ratio of the hotbar
+        const float height_percent = width_percent / hotbar_aspect_ratio * aspect_ratio;
+
+        add_rectangle((1 - width_percent) / 2, width_percent, down_percent_bound, height_percent, 1, HOTBAR);
+    }
+
+    void Screen::reset() {
+        vector_.clear();
+        size_ = 0;
     }
 
 } // namespace minimc

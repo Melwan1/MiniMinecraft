@@ -8,6 +8,7 @@
 #include "camera.hh"
 #include "mouse.hh"
 #include "objects/cube.hh"
+#include "objects/screen.hh"
 #include "program.hh"
 #include "screen_vertex.hh"
 #include "textures/texture_array.hh"
@@ -47,6 +48,7 @@ namespace minimc {
         static double to_rad(double degree_angle);
 
         void update_render_vao() const;
+        void update_screen_vao() const;
 
         void bind_render_program_textures(const std::string &texture_name) const;
         void bind_screen_quad_texture() const;
@@ -73,6 +75,8 @@ namespace minimc {
 
         std::unique_ptr<Cube> cubes_;
         std::vector<Vertex> render_vertices_;
+
+        std::unique_ptr<Screen> screen_;
         std::vector<ScreenVertex> screen_vertices_;
 
         std::unique_ptr<Program> render_program_;
