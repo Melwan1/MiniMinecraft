@@ -21,11 +21,18 @@ namespace minimc {
         return std::make_unique<TextureManager>(texture_folder_path);
     }
 
-    unsigned int TextureManager::get_texture_id(const std::string &texture_name) {
+    Texture *TextureManager::get_texture(const std::string &texture_name) {
         if (!texture_map_.contains(texture_name)) {
+            load_texture(texture_name);
+        }
+        return texture_map_[texture_name].get();
+    }
+
+    unsigned int TextureManager::get_texture_id(const std::string &texture_name) {
+        if (!texture_id_map_.contains(texture_name)) {
             return load_texture(texture_name);
         }
-        return texture_map_[texture_name];
+        return texture_id_map_[texture_name];
     }
 
     unsigned int TextureManager::load_texture(const std::string &texture_name) {
@@ -39,12 +46,13 @@ namespace minimc {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        Texture block_texture(texture_folder_path_ / (texture_name + ".ppm"));
+        auto texture = Texture::make_texture(texture_folder_path_ / (texture_name + ".ppm"));
 
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, block_texture.get_width(), block_texture.get_height(), 0, GL_RGB,
-                     GL_FLOAT, block_texture.get_pixels().data());
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, texture->get_width(), texture->get_height(), 0, GL_RGB, GL_FLOAT,
+                     texture->get_pixels().data());
 
-        texture_map_[texture_name] = texture_id;
+        texture_id_map_[texture_name] = texture_id;
+        texture_map_[texture_name] = std::move(texture);
 
         return texture_id;
     }

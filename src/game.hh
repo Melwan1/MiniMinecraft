@@ -9,6 +9,7 @@
 #include "mouse.hh"
 #include "objects/cube.hh"
 #include "program.hh"
+#include "screen_vertex.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
 #include "vertex.hh"
@@ -67,7 +68,7 @@ namespace minimc {
 
         std::unique_ptr<Cube> cubes_;
         std::vector<Vertex> render_vertices_;
-        std::vector<Vertex> screen_vertices_;
+        std::vector<ScreenVertex> screen_vertices_;
 
         std::unique_ptr<Program> render_program_;
         std::unique_ptr<Program> screen_program_;

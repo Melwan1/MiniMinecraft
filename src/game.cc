@@ -14,6 +14,7 @@
 #include "math/matrix.hh"
 #include "math/transform.hh"
 #include "objects/cube.hh"
+#include "objects/screen.hh"
 #include "textures/texture.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
@@ -449,28 +450,20 @@ namespace minimc {
 
         glBindVertexArray(screen_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, screen_vbo_);
-        glBufferData(GL_ARRAY_BUFFER, screen_vertices_.size() * sizeof(Vertex), screen_vertices_.data(),
+        glBufferData(GL_ARRAY_BUFFER, screen_vertices_.size() * sizeof(ScreenVertex), screen_vertices_.data(),
                      GL_STATIC_DRAW);
 
         // vec3 float position
-        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), static_cast<void *>(nullptr));
+        glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(ScreenVertex), static_cast<void *>(nullptr));
         glEnableVertexAttribArray(0);
 
-        // vec3 float cube_position
-        glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (3 * sizeof(float)));
+        // vec2 float uv
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(ScreenVertex), (void *) (3 * sizeof(float)));
         glEnableVertexAttribArray(1);
 
-        // vec2 float uv
-        glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void *) (6 * sizeof(float)));
+        // int TextureType texture type !! WARNING AttribIPointer and not AttribPointer ... !!
+        glVertexAttribIPointer(2, 1, GL_INT, sizeof(ScreenVertex), (void *) (5 * sizeof(float)));
         glEnableVertexAttribArray(2);
-
-        // int texture index !! WARNING AttribIPointer and not AttribPointer ... !!
-        glVertexAttribIPointer(3, 1, GL_INT, sizeof(Vertex), (void *) (8 * sizeof(float)));
-        glEnableVertexAttribArray(3);
-
-        // int face_type !! WARNING AttribIPointer and not AttribPointer ... !!
-        glVertexAttribIPointer(4, 1, GL_INT, sizeof(Vertex), (void *) (8 * sizeof(float) + (1 * sizeof(int))));
-        glEnableVertexAttribArray(4);
 
         glBindVertexArray(0); // optional: unbind
     }
@@ -532,9 +525,10 @@ namespace minimc {
         render_vertices_ = cubes_->get_vector();
 
         // Generate quad with 2 triangles
-        Cube quad = Cube(block_texture_array_->get_texture_id_map());
-        quad.add_face({-1, 1, 0}, {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, BlockName::NO_BLOCK, FaceType::NO_FACE);
-        screen_vertices_ = quad.get_vector();
+        Screen screen(this);
+        screen.add_screen();
+        screen.add_inventory();
+        screen_vertices_ = screen.get_vector();
 
         // Initialization of VAO for cubes
         init_render_vao();
@@ -616,15 +610,10 @@ namespace minimc {
             // Use another simple shader that renders a full-screen quad
             screen_program_->use();
 
-            glDisable(GL_DEPTH_TEST); // Doesn't need depth
-
             glBindVertexArray(screen_vao_);
             bind_screen_quad_texture();
 
-            glDrawArrays(GL_TRIANGLE_STRIP, 0, screen_vertices_.size());
-
-            glEnable(GL_DEPTH_TEST);
-
+            glDrawArrays(GL_TRIANGLES, 0, screen_vertices_.size());
 
             glfwSwapBuffers(window_);
             glfwPollEvents();
