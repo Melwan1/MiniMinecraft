@@ -51,6 +51,8 @@ namespace minimc {
         add_rectangle(0, 1, 0, 1, 0, SCREEN);
     }
 
-    void Screen::add_inventory() { add_rectangle(0.20f, 0.60f, 0.20f, 0.10f, 1, INVENTORY); }
+    void Screen::add_hotbar() {
+        add_rectangle(0.20f, 0.60f, 0.20f, 0.10f, 1, HOTBAR);
+    }
 
 } // namespace minimc

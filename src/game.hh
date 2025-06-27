@@ -21,6 +21,11 @@ namespace minimc {
         Game();
         static std::unique_ptr<Game> make_unique();
 
+        unsigned int get_window_width() const;
+        unsigned int get_window_height() const;
+        float get_aspect_ratio() const;
+        TextureManager *get_texture_manager() const;
+
         static void framebuffer_size_callback_dispatch(GLFWwindow *window, int width, int height);
         static void mouse_cursor_callback_dispatch(GLFWwindow *window, double x, double y);
         static void mouse_button_callback_dispatch(GLFWwindow *window, int button, int action, int mods);
@@ -77,8 +82,7 @@ namespace minimc {
         std::unique_ptr<TextureManager> texture_manager_;
 
         // Uniform locations
-        GLint selected_block_face_loc_, view_loc_, proj_loc_;
-        GLint window_height_loc_, window_width_loc_;
+        std::map<std::string, GLint> uniform_locations_;
 
         Mouse global_mouse_;
         Camera global_camera_;
@@ -87,7 +91,5 @@ namespace minimc {
         GLuint screen_vao_, screen_vbo_;
 
         GLuint fbo_, fbo_texture_id_, fbo_depth_id_, fbo_picking_id_;
-
-        GLint block_texture_array_location_, selected_block_texture_location_;
     };
 } // namespace minimc

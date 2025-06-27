@@ -30,7 +30,7 @@ namespace minimc {
                            int layer, TextureType texture_type);
 
         void add_screen();
-        void add_inventory();
+        void add_hotbar();
 
     private:
         Game *game_;

@@ -3,10 +3,13 @@
 layout (location = 0) out vec4 output_color;
 
 uniform sampler2D screen_texture;
+uniform sampler2D hotbar_texture;
+
 uniform int window_width;
 uniform int window_height;
 
 in vec2 uv;
+flat in int texture_enum;
 
 int CHAR_WIDTH = 5;
 int CHAR_HEIGHT = 7;
@@ -67,7 +70,7 @@ bool isPixelLit(int char_index, int pixel_x, int pixel_y) {
 }
 
 vec4 renderText(vec2 screen_pos, int text_start_x, int text_start_y, int text_scale) {
-    int text[9] = int[](19, 17, 20, 14, 12, 23, 10, 15, 25); // MINECRAFT
+    int text[9] = int[](19, 17, 20, 14, 12, 23, 10, 15, 25);// MINECRAFT
     int text_size = 9;
 
     int pixel_x = int(screen_pos.x);
@@ -95,10 +98,10 @@ vec4 renderText(vec2 screen_pos, int text_start_x, int text_start_y, int text_sc
     }
 
     if (isPixelLit(text[char_index], char_x, char_y)) {
-        return vec4(1.0, 1.0, 1.0, 1.0); // white text
+        return vec4(1.0, 1.0, 1.0, 1.0);// white text
     }
 
-    return vec4(0.0, 0.0, 0.0, 0.0); // transparent
+    return vec4(0.0, 0.0, 0.0, 0.0);// transparent
 }
 
 void main() {
@@ -106,16 +109,36 @@ void main() {
 
     int pixel_x = abs(int(uv.x * window_width) - window_width / 2);
     int pixel_y = abs(int(uv.y * window_height) - window_height / 2);
-    vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
-    
-    vec4 text_color = renderText(screen_pos, 50, 50, 10);
 
-    if (max(pixel_x, pixel_y) <= 8 && (pixel_x <= 1 || pixel_y <= 1))
+    vec4 ui_texture;
+    // SCREEN
+    if (texture_enum == 0)
     {
-        cursor_color = vec4(0.5, 0.5, 0.5, 0);
-    } else {
-        cursor_color = vec4(0, 0, 0, 0);
+        vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
+
+        vec4 text_color = renderText(screen_pos, 50, 50, 10);
+
+        if (max(pixel_x, pixel_y) <= 8 && (pixel_x <= 1 || pixel_y <= 1))
+        {
+            cursor_color = vec4(0.5, 0.5, 0.5, 0);
+        } else {
+            cursor_color = vec4(0, 0, 0, 0);
+        }
+
+        ui_texture = texture(screen_texture, uv) + text_color + cursor_color;
+    }
+    // HOTBAR
+    else if (texture_enum == 1)
+    {
+        ui_texture = texture(hotbar_texture, uv);
+        if (ui_texture == vec4(0, 0, 0, 1))
+        {
+            ui_texture.a = 0;
+        }
+        else {
+            ui_texture.a = 0.5;
+        }
     }
 
-    output_color = texture(screen_texture, uv) + cursor_color + text_color;
+    output_color = ui_texture;
 }

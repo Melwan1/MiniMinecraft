@@ -23,6 +23,11 @@ namespace minimc {
 
     std::unique_ptr<Game> Game::make_unique() { return std::make_unique<Game>(); }
 
+    unsigned int Game::get_window_width() const { return window_width_; }
+    unsigned int Game::get_window_height() const { return window_height_; }
+    float Game::get_aspect_ratio() const { return aspect_ratio_; }
+    TextureManager *Game::get_texture_manager() const { return texture_manager_.get(); }
+
     // callback dispatches
 
     void Game::framebuffer_size_callback_dispatch(GLFWwindow *window, int width, int height) {
@@ -220,7 +225,7 @@ namespace minimc {
         selected_block_face_[2] = block_face[2];
         selected_block_face_[3] = block_face[3];
 
-        glUniform4fv(selected_block_face_loc_, 1, block_face);
+        glUniform4fv(uniform_locations_["selected_block_face"], 1, block_face);
     }
 
     void Game::update_fbo_window() const {
@@ -232,8 +237,8 @@ namespace minimc {
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, window_width_, window_height_, 0, GL_RGBA, GL_FLOAT, nullptr);
 
         screen_program_->use();
-        glUniform1i(window_height_loc_, window_height_);
-        glUniform1i(window_width_loc_, window_width_);
+        glUniform1i(uniform_locations_.at("window_height"), window_height_);
+        glUniform1i(uniform_locations_.at("window_width"), window_width_);
         render_program_->use();
 
         glfwSwapBuffers(window_);
@@ -246,7 +251,7 @@ namespace minimc {
 
         const GLfloat *model_view_ptr = model_view.to_array();
         // Send to render shader -> model_projection_matrix
-        glUniformMatrix4fv(view_loc_, 1, GL_FALSE, model_view_ptr);
+        glUniformMatrix4fv(uniform_locations_.at("model_projection_matrix"), 1, GL_FALSE, model_view_ptr);
     }
 
     void Game::update_projection() {
@@ -268,7 +273,7 @@ namespace minimc {
         const GLfloat *proj_ptr = proj.to_array();
 
         // Send to shader -> projection_matrix
-        glUniformMatrix4fv(proj_loc_, 1, GL_FALSE, proj_ptr);
+        glUniformMatrix4fv(uniform_locations_.at("projection_matrix"), 1, GL_FALSE, proj_ptr);
     }
 
     double Game::to_rad(const double degree_angle) { return degree_angle * std::numbers::pi / 180.0f; }
@@ -315,7 +320,7 @@ namespace minimc {
         glFrontFace(GL_CW);
 
         // Enable alpha
-        glEnable(GL_BLEND);
+        // glEnable(GL_BLEND);
         // glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
         // WARNING, it fucks the framebuffers up especially object-picking
 
@@ -345,17 +350,14 @@ namespace minimc {
 
     void Game::init_uniform_locations() {
         // Render program uniforms
-        selected_block_face_loc_ = glGetUniformLocation(render_program_->get_id(), "selected_block_face");
-        view_loc_ = glGetUniformLocation(render_program_->get_id(), "model_projection_matrix");
-        proj_loc_ = glGetUniformLocation(render_program_->get_id(), "projection_matrix");
+        for (const std::string uniform_name: {"selected_block_face", "model_projection_matrix", "projection_matrix",
+                                              "block_texture", "selected_block_texture"}) {
+            uniform_locations_[uniform_name] = glGetUniformLocation(render_program_->get_id(), uniform_name.c_str());
+        }
 
-        // Textures
-        block_texture_array_location_ = glGetUniformLocation(render_program_->get_id(), "block_texture");
-        selected_block_texture_location_ = glGetUniformLocation(render_program_->get_id(), "selected_block_texture");
-
-        // Screen program uniforms
-        window_height_loc_ = glGetUniformLocation(screen_program_->get_id(), "window_height");
-        window_width_loc_ = glGetUniformLocation(screen_program_->get_id(), "window_width");
+        for (const std::string uniform_name: {"window_height", "window_width", "screen_texture", "hotbar_texture"}) {
+            uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
+        }
     }
 
     void Game::init_textures() {
@@ -483,16 +485,21 @@ namespace minimc {
         // Rebind textures to correct units
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D_ARRAY, block_texture_array_->get_texture_array_id());
-        glUniform1i(block_texture_array_location_, 0);
+        glUniform1i(uniform_locations_.at("block_texture"), 0);
 
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id(texture_name));
-        glUniform1i(selected_block_texture_location_, 1);
+        glUniform1i(uniform_locations_.at("selected_block_texture"), 1);
     }
 
     void Game::bind_screen_quad_texture() const {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
+        glUniform1i(uniform_locations_.at("screen_texture"), 0);
+
+        glActiveTexture(GL_TEXTURE1);
+        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("hotbar"));
+        glUniform1i(uniform_locations_.at("hotbar_texture"), 1);
     }
 
     Game::Game() {
@@ -527,7 +534,7 @@ namespace minimc {
         // Generate quad with 2 triangles
         Screen screen(this);
         screen.add_screen();
-        screen.add_inventory();
+        screen.add_hotbar();
         screen_vertices_ = screen.get_vector();
 
         // Initialization of VAO for cubes
@@ -552,6 +559,9 @@ namespace minimc {
             }
 
             render_program_->use();
+
+            // Disable alpha blending
+            glDisable(GL_BLEND);
 
             process_constant_input(window_);
             update_view();
@@ -609,6 +619,10 @@ namespace minimc {
 
             // Use another simple shader that renders a full-screen quad
             screen_program_->use();
+
+            // Enable alpha blending but with ppm texture it is limited
+            glEnable(GL_BLEND);
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
             glBindVertexArray(screen_vao_);
             bind_screen_quad_texture();
