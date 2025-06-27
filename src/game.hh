@@ -30,12 +30,14 @@ namespace minimc {
         static void framebuffer_size_callback_dispatch(GLFWwindow *window, int width, int height);
         static void mouse_cursor_callback_dispatch(GLFWwindow *window, double x, double y);
         static void mouse_button_callback_dispatch(GLFWwindow *window, int button, int action, int mods);
+        static void scroll_callback_dispatch(GLFWwindow *window, double xoffset, double yoffset);
         static void key_callback_dispatch(GLFWwindow *window, int key, int scancode, int action, int mods);
 
         static void error_callback(int, const char *description);
         void framebuffer_size_callback(GLFWwindow *, int width, int height);
         void mouse_cursor_callback(GLFWwindow *window, double x, double y);
         void mouse_button_callback(GLFWwindow *window, int button, int action, int mods);
+        void scroll_callback(GLFWwindow *window, double xoffset, double yoffset);
         void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods);
 
         void process_constant_input(GLFWwindow *window);
@@ -87,6 +89,8 @@ namespace minimc {
 
         // Uniform locations
         std::map<std::string, GLint> uniform_locations_;
+
+        unsigned int selected_hotbar_slot_ = 0;
 
         Mouse global_mouse_;
         Camera global_camera_;

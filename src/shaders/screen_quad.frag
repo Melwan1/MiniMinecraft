@@ -4,6 +4,7 @@ layout (location = 0) out vec4 output_color;
 
 uniform sampler2D screen_texture;
 uniform sampler2D hotbar_texture;
+uniform sampler2D hotbar_selection_texture;
 
 uniform int window_width;
 uniform int window_height;
@@ -137,6 +138,15 @@ void main() {
         }
         else {
             ui_texture.a = 0.5;
+        }
+    }
+    // HOTBAR_SELECTION
+    else if (texture_enum == 2)
+    {
+        ui_texture = texture(hotbar_selection_texture, uv);
+        if (distance(ui_texture, vec4(0, 0, 0, 1)) <= 0.5)
+        {
+            ui_texture.a = 0;
         }
     }
 

@@ -15,7 +15,6 @@
 #include "math/transform.hh"
 #include "objects/cube.hh"
 #include "objects/screen.hh"
-#include "textures/texture.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
 
@@ -51,6 +50,13 @@ namespace minimc {
         }
     }
 
+    void Game::scroll_callback_dispatch(GLFWwindow *window, double xoffset, double yoffset) {
+        auto *game = static_cast<Game *>(glfwGetWindowUserPointer(window));
+        if (game) {
+            game->scroll_callback(window, xoffset, yoffset);
+        }
+    }
+
     void Game::key_callback_dispatch(GLFWwindow *window, int key, int scancode, int action, int mods) {
         auto *game = static_cast<Game *>(glfwGetWindowUserPointer(window));
         if (game) {
@@ -77,6 +83,8 @@ namespace minimc {
         screen_->reset();
         screen_->add_screen();
         screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
+        screen_->add_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
+                                           texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
         screen_vertices_ = screen_->get_vector();
 
         update_screen_vao();
@@ -162,7 +170,7 @@ namespace minimc {
 
             // Release right click detected
             if (action == GLFW_RELEASE && mouse_right_click_state == GLFW_PRESS) {
-                // Window is focused -> mouse will be visible and game "stopped"
+                // Window is focused
                 if (global_mouse_.focused) {
 
                     // Create a new block
@@ -175,8 +183,47 @@ namespace minimc {
                 }
             }
             mouse_right_click_state = action;
+        } else if (button == GLFW_MOUSE_BUTTON_MIDDLE) {
+            static int mouse_middle_click_state = GLFW_RELEASE;
+
+            // Release middle click detected
+            if (action == GLFW_RELEASE && mouse_middle_click_state == GLFW_PRESS) {
+                // Window is focused
+                if (global_mouse_.focused) {
+
+                    // Create a new block
+                    if (cubes_->add_cube_next_to(selected_block_face_)) {
+                        render_vertices_ = cubes_->get_vector();
+                        update_render_vao();
+
+                        std::cout << "Added block" << std::endl;
+                    }
+                }
+            }
+            mouse_middle_click_state = action;
         }
     }
+
+    void Game::scroll_callback(GLFWwindow *window, double xoffset, double yoffset) {
+        (void) window;
+        (void) xoffset;
+        if (yoffset == 1 || yoffset == -1) {
+            if (yoffset == 1) {
+                selected_hotbar_slot_ = (selected_hotbar_slot_ + 1) % 9;
+            } else if (yoffset == -1) {
+                selected_hotbar_slot_ = 8 - (9 - selected_hotbar_slot_) % 9;
+            }
+            screen_program_->use();
+            screen_->change_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
+                                                  texture_manager_->get_texture("hotbar_selection"),
+                                                  selected_hotbar_slot_);
+
+            screen_vertices_ = screen_->get_vector();
+            update_screen_vao();
+            render_program_->use();
+        }
+    }
+
 
     void Game::key_callback(GLFWwindow *window, const int key, int scancode, int action, int mods) {
         (void) scancode;
@@ -321,6 +368,7 @@ namespace minimc {
         glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
         glfwSetKeyCallback(window_, key_callback_dispatch);
         glfwSetMouseButtonCallback(window_, mouse_button_callback_dispatch);
+        glfwSetScrollCallback(window_, scroll_callback_dispatch);
 
         glEnable(GL_DEPTH_TEST);
         // Clockwise backface-culling
@@ -359,12 +407,17 @@ namespace minimc {
 
     void Game::init_uniform_locations() {
         // Render program uniforms
-        for (const std::string uniform_name: {"selected_block_face", "model_projection_matrix", "projection_matrix",
-                                              "block_texture", "selected_block_texture"}) {
+        static std::vector<std::string> render_program_uniforms = {"selected_block_face", "model_projection_matrix",
+                                                                   "projection_matrix", "block_texture",
+                                                                   "selected_block_texture"};
+        for (const std::string &uniform_name: render_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(render_program_->get_id(), uniform_name.c_str());
         }
 
-        for (const std::string uniform_name: {"window_height", "window_width", "screen_texture", "hotbar_texture"}) {
+        // Screen program uniforms
+        static std::vector<std::string> screen_program_uniforms = {"window_height", "window_width", "screen_texture",
+                                                                   "hotbar_texture", "hotbar_selection_texture"};
+        for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
     }
@@ -516,6 +569,10 @@ namespace minimc {
         glActiveTexture(GL_TEXTURE1);
         glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("hotbar"));
         glUniform1i(uniform_locations_.at("hotbar_texture"), 1);
+
+        glActiveTexture(GL_TEXTURE2);
+        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("hotbar_selection"));
+        glUniform1i(uniform_locations_.at("hotbar_selection_texture"), 2);
     }
 
     Game::Game() {
@@ -547,15 +604,17 @@ namespace minimc {
         cubes_->add_cube_at(math::Vector3{1, -1, 1}, 1.0f, STONE);
         render_vertices_ = cubes_->get_vector();
 
-        // Generate quad with 2 triangles
+        // Generate screen UI
         screen_ = Screen::make_unique();
         screen_->add_screen();
         screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
+        screen_->add_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
+                                           texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
         screen_vertices_ = screen_->get_vector();
 
         // Initialization of VAO for cubes
         init_render_vao();
-        // Initialization of VAO for quad (2 triangles for the screen)
+        // Initialization of VAO for the screen UI
         init_screen_vao();
 
         // Update the view and projection uniform matrix
