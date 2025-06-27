@@ -90,7 +90,7 @@ namespace minimc {
     void Game::mouse_cursor_callback(GLFWwindow *window, const double x, const double y) {
         (void) window;
 
-        std::cout << "Cursor callback: " << x << ", " << y << std::endl;
+        // std::cout << "Cursor callback: " << x << ", " << y << std::endl;
 
         constexpr float sensitivity = 0.1f;
 

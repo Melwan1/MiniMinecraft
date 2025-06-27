@@ -1,6 +1,5 @@
 #include "cube.hh"
 
-#include <algorithm>
 #include <optional>
 #include <vector>
 
@@ -16,27 +15,23 @@ namespace minimc {
                          const int texture_index, const FaceType face_type) {
         vector_.emplace_back(x, y, z, position_[0], position_[1], position_[2], u, v, texture_index, face_type);
     }
+
     void Cube::add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
                         const BlockName cube_type, const FaceType initial_face_type) {
 
         FaceType face_type = initial_face_type;
-        int texture_index;
-        if (cube_type == NO_BLOCK && face_type == NO_FACE) {
-            texture_index = 0;
-        } else {
-            if (!look_up_texture_ids_[cube_type].contains(face_type)) {
-                if (face_type == FRONT || face_type == BACK || face_type == LEFT || face_type == RIGHT) {
-                    if (look_up_texture_ids_[cube_type].contains(SIDE)) {
-                        face_type = SIDE;
-                    } else {
-                        face_type = ALL;
-                    }
+        if (!look_up_texture_ids_[cube_type].contains(face_type)) {
+            if (face_type == FRONT || face_type == BACK || face_type == LEFT || face_type == RIGHT) {
+                if (look_up_texture_ids_[cube_type].contains(SIDE)) {
+                    face_type = SIDE;
                 } else {
                     face_type = ALL;
                 }
+            } else {
+                face_type = ALL;
             }
-            texture_index = look_up_texture_ids_[cube_type][face_type];
         }
+        const int texture_index = look_up_texture_ids_[cube_type][face_type];
 
         // Upper-left triangle |/
         add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_index, initial_face_type);
@@ -47,12 +42,17 @@ namespace minimc {
         add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_index, initial_face_type);
         add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_index, initial_face_type);
         add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_index, initial_face_type);
+
+        update_cube_info_faces_bool(position_, initial_face_type, true);
+        update_cube_info_face_index(position_, initial_face_type, face_size_);
+
+        face_size_++;
     }
 
     bool Cube::add_cube_at(const math::Vector3 &position, const float edge_size, const BlockName cube_type) {
         position_ = position;
 
-        if (!insert_cube_info(position, CubeInfo(edge_size, cube_type, size_))) {
+        if (!insert_cube_info(position, CubeInfo(edge_size, cube_type))) {
             return false;
         }
 
@@ -66,35 +66,78 @@ namespace minimc {
 
         // Clock-wise order for triangle vertices for backface-culling
 
-        // Front face (facing +Z)
-        add_face(minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x, y + l, z},
-                 minimc::math::Vector3{x + l, y + l, z}, minimc::math::Vector3{x + l, y, z}, cube_type, FRONT);
+        std::optional<CubeInfo> neighbour_cube_info;
+        math::Vector3 neighbour_cube_position;
 
-        // Back face (facing -Z)
-        add_face(minimc::math::Vector3{x + l, y, z + l}, minimc::math::Vector3{x + l, y + l, z + l},
-                 minimc::math::Vector3{x, y + l, z + l}, minimc::math::Vector3{x, y, z + l}, cube_type, BACK);
+        // Front face (facing -Z)
+        neighbour_cube_position = {x, y, z - l};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            remove_face_at(neighbour_cube_position, BACK);
+        } else {
+            add_face(math::Vector3{x, y, z}, math::Vector3{x, y + l, z}, math::Vector3{x + l, y + l, z},
+                     math::Vector3{x + l, y, z}, cube_type, FRONT);
+        }
+
+        // Back face (facing +Z)
+        neighbour_cube_position = {x, y, z + l};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            remove_face_at(neighbour_cube_position, FRONT);
+        } else {
+            add_face(math::Vector3{x + l, y, z + l}, math::Vector3{x + l, y + l, z + l}, math::Vector3{x, y + l, z + l},
+                     math::Vector3{x, y, z + l}, cube_type, BACK);
+        }
 
         // Left face (facing -X)
-        add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y + l, z + l},
-                 minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y, z}, cube_type, LEFT);
+        neighbour_cube_position = {x - l, y, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            remove_face_at(neighbour_cube_position, RIGHT);
+        } else {
+            add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y + l, z + l}, math::Vector3{x, y + l, z},
+                     math::Vector3{x, y, z}, cube_type, LEFT);
+        }
 
         // Right face (facing +X)
-        add_face(minimc::math::Vector3{x + l, y, z}, minimc::math::Vector3{x + l, y + l, z},
-                 minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y, z + l}, cube_type, RIGHT);
+        neighbour_cube_position = {x + l, y, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            remove_face_at(neighbour_cube_position, LEFT);
+        } else {
+            add_face(math::Vector3{x + l, y, z}, math::Vector3{x + l, y + l, z}, math::Vector3{x + l, y + l, z + l},
+                     math::Vector3{x + l, y, z + l}, cube_type, RIGHT);
+        }
 
         // Bottom face (facing -Y)
-        add_face(minimc::math::Vector3{x, y, z + l}, minimc::math::Vector3{x, y, z}, minimc::math::Vector3{x + l, y, z},
-                 minimc::math::Vector3{x + l, y, z + l}, cube_type, BOTTOM);
+        neighbour_cube_position = {x, y - l, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            remove_face_at(neighbour_cube_position, TOP);
+        } else {
+            add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y, z}, math::Vector3{x + l, y, z},
+                     math::Vector3{x + l, y, z + l}, cube_type, BOTTOM);
+        }
 
         // Top face (facing +Y)
-        add_face(minimc::math::Vector3{x, y + l, z}, minimc::math::Vector3{x, y + l, z + l},
-                 minimc::math::Vector3{x + l, y + l, z + l}, minimc::math::Vector3{x + l, y + l, z}, cube_type, TOP);
+        neighbour_cube_position = {x, y + l, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        size_++;
+        if (neighbour_cube_info.has_value()) {
+            remove_face_at(neighbour_cube_position, BOTTOM);
+        } else {
+            add_face(math::Vector3{x, y + l, z}, math::Vector3{x, y + l, z + l}, math::Vector3{x + l, y + l, z + l},
+                     math::Vector3{x + l, y + l, z}, cube_type, TOP);
+        }
+
         return true;
     }
 
-    // FIXME: NOT OPTIMAL AT ALL
     bool Cube::remove_cube_at(const math::Vector3 &cube_position) {
 
         if (vector_.empty()) {
@@ -109,46 +152,106 @@ namespace minimc {
             return false;
         }
 
-        static constexpr int vertices_per_cube = (3 * 2) * 6; // 2 triangles for 6 faces
+        static constexpr int face_number = 6;
 
-        const int cube_index = cube_info->index;
+        const float l = cube_info.value().edge_size;
+        // +x is right
+        const float x = cube_position[0];
+        // +y is up
+        const float y = cube_position[1];
+        // -z is front
+        const float z = cube_position[2];
 
-        const auto last_vertex = vector_[vertices_per_cube * size_ - 1];
-        const math::Vector3 last_cube_position = {last_vertex.cube_x, last_vertex.cube_y, last_vertex.cube_z};
+        // Clock-wise order for triangle vertices for backface-culling
 
-        std::optional<CubeInfo> last_cube_info = get_cube_info(last_cube_position);
+        std::optional<CubeInfo> neighbour_cube_info;
+        math::Vector3 neighbour_cube_position;
+        BlockName neighbour_cube_type;
 
-        if (!last_cube_info.has_value()) {
-            std::cerr << "Cannot find last cube info" << std::endl;
-            return false;
+        // Add all the neighbour blocks missing faces
+
+        // Front face (facing -Z)
+        neighbour_cube_position = {x, y, z - l};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            neighbour_cube_type = neighbour_cube_info.value().cube_type;
+            position_ = neighbour_cube_position;
+            add_face(math::Vector3{x, y + l, z}, math::Vector3{x, y, z}, math::Vector3{x + l, y, z},
+                     math::Vector3{x + l, y + l, z}, neighbour_cube_type, BACK);
         }
 
-        const int last_cube_index = last_cube_info->index;
+        // Back face (facing +Z)
+        neighbour_cube_position = {x, y, z + l};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (cube_index != last_cube_index) {
-            // cube to remove is not the last one
+        if (neighbour_cube_info.has_value()) {
+            neighbour_cube_type = neighbour_cube_info.value().cube_type;
+            position_ = neighbour_cube_position;
+            add_face(math::Vector3{x + l, y + l, z + l}, math::Vector3{x + l, y, z + l}, math::Vector3{x, y, z + l},
+                     math::Vector3{x, y + l, z + l}, neighbour_cube_type, FRONT);
+        }
 
-            for (int i = vertices_per_cube - 1; i >= 0; --i) {
-                vector_[cube_index * vertices_per_cube + i] = vector_[last_cube_index * vertices_per_cube + i];
+        // Left face (facing -X)
+        neighbour_cube_position = {x - l, y, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            neighbour_cube_type = neighbour_cube_info.value().cube_type;
+            position_ = neighbour_cube_position;
+            add_face(math::Vector3{x, y + l, z + l}, math::Vector3{x, y, z + l}, math::Vector3{x, y, z},
+                     math::Vector3{x, y + l, z}, neighbour_cube_type, RIGHT);
+        }
+
+        // Right face (facing +X)
+        neighbour_cube_position = {x + l, y, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            neighbour_cube_type = neighbour_cube_info.value().cube_type;
+            position_ = neighbour_cube_position;
+            add_face(math::Vector3{x + l, y + l, z}, math::Vector3{x + l, y, z}, math::Vector3{x + l, y, z + l},
+                     math::Vector3{x + l, y + l, z + l}, neighbour_cube_type, LEFT);
+        }
+
+        // Bottom face (facing -Y)
+        neighbour_cube_position = {x, y - l, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            neighbour_cube_type = neighbour_cube_info.value().cube_type;
+            position_ = neighbour_cube_position;
+            add_face(math::Vector3{x, y, z}, math::Vector3{x, y, z + l}, math::Vector3{x + l, y, z + l},
+                     math::Vector3{x + l, y, z}, neighbour_cube_type, TOP);
+        }
+
+        // Top face (facing +Y)
+        neighbour_cube_position = {x, y + l, z};
+        neighbour_cube_info = get_cube_info(neighbour_cube_position);
+
+        if (neighbour_cube_info.has_value()) {
+            neighbour_cube_type = neighbour_cube_info.value().cube_type;
+            position_ = neighbour_cube_position;
+            add_face(math::Vector3{x, y + l, z + l}, math::Vector3{x, y + l, z}, math::Vector3{x + l, y + l, z},
+                     math::Vector3{x + l, y + l, z + l}, neighbour_cube_type, BOTTOM);
+        }
+
+        // Remove all cube faces
+        for (int i = 0; i < face_number; i++) {
+            if (cube_info.value().faces[i]) {
+                remove_face_at(cube_position, static_cast<FaceType>(i));
             }
-
-            // Update last cube index
-            last_cube_info->index = cube_index;
-            update_cube_info(last_cube_position, last_cube_info.value());
         }
 
         remove_cube_info(cube_position);
-
-        size_--;
-        vector_.resize(vertices_per_cube * size_);
         return true;
     }
 
     bool Cube::add_cube_next_to(math::Vector4 selected_cube_face) {
         math::Vector3 cube_position = selected_cube_face;
-        FaceType face_type = static_cast<FaceType>(selected_cube_face[3]);
+        const FaceType face_type = static_cast<FaceType>(selected_cube_face[3]);
 
-        std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
+        const std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
 
         if (!cube_info.has_value()) {
             return false;
@@ -180,6 +283,60 @@ namespace minimc {
         return add_cube_at(cube_position, cube_info->edge_size, cube_info->cube_type);
     }
 
+    bool Cube::remove_face_at(const math::Vector3 &cube_position, FaceType face) {
+        static constexpr int vertices_per_face = 6; // 2 triangles of 3 vertices each for a face
+
+        std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
+        if (!cube_info.has_value()) {
+            std::cerr << "Cannot find cube info" << std::endl;
+            return false;
+        }
+
+        if (!cube_info.value().faces[face]) {
+            std::cerr << "Cannot find cube face" << std::endl;
+            return false;
+        }
+
+        const int face_index = cube_info.value().face_indexes[face];
+
+        const int last_face_index = face_size_ - 1;
+        const auto first_vertex_last_face = vector_[last_face_index * vertices_per_face];
+        const math::Vector3 last_cube_position = {first_vertex_last_face.cube_x, first_vertex_last_face.cube_y,
+                                                  first_vertex_last_face.cube_z};
+
+
+        std::optional<CubeInfo> last_cube_info = get_cube_info(last_cube_position);
+
+        if (!last_cube_info.has_value()) {
+            std::cerr << "Cannot find last cube info" << std::endl;
+            return false;
+        }
+
+        if (face_index != last_face_index) {
+            // Face to remove is not the last one
+
+            for (int i = 0; i < vertices_per_face; ++i) {
+                vector_[face_index * vertices_per_face + i] = vector_[last_face_index * vertices_per_face + i];
+            }
+
+            // Update last cube index
+            for (int i = 0; i < vertices_per_face; ++i) {
+                if (last_cube_info.value().faces[i] && last_cube_info.value().face_indexes[i] == last_face_index) {
+                    update_cube_info_face_index(last_cube_position, static_cast<FaceType>(i), face_index);
+                    break;
+                }
+            }
+        }
+
+        update_cube_info_faces_bool(cube_position, face, false);
+        update_cube_info_face_index(cube_position, face, last_face_index);
+
+        face_size_--;
+        vector_.resize(vector_.size() - vertices_per_face);
+
+        return true;
+    }
+
     bool Cube::remove_cube_info(const math::Vector3 cube_position) {
         const float x = cube_position[0];
         const float y = cube_position[1];
@@ -201,6 +358,17 @@ namespace minimc {
         }
 
         position_cube_info_map_.at(x).at(y).erase(z);
+        return true;
+    }
+
+    bool Cube::update_cube_info_face_index(const math::Vector3 cube_position, FaceType face, int face_index) {
+        position_cube_info_map_.at(cube_position[0]).at(cube_position[1]).at(cube_position[2]).face_indexes[face] =
+                face_index;
+        return true;
+    }
+
+    bool Cube::update_cube_info_faces_bool(const math::Vector3 cube_position, FaceType face, bool face_bool) {
+        position_cube_info_map_.at(cube_position[0]).at(cube_position[1]).at(cube_position[2]).faces[face] = face_bool;
         return true;
     }
 

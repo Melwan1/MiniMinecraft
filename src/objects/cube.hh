@@ -22,10 +22,10 @@ namespace minimc {
     struct CubeInfo {
         float edge_size;
         BlockName cube_type;
-        int index;
+        bool faces[6] = {false, false, false, false, false, false};
+        int face_indexes[6] = {0, 0, 0, 0, 0, 0};
 
-        CubeInfo(float edge_size, BlockName cube_type, int index) :
-            edge_size(edge_size), cube_type(cube_type), index(index) {}
+        CubeInfo(float edge_size, BlockName cube_type) : edge_size(edge_size), cube_type(cube_type) {}
     };
 
     class Cube {
@@ -42,13 +42,17 @@ namespace minimc {
         void add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
                       BlockName cube_type, FaceType face_type);
 
+        bool add_face_at(math::Vector3 &position, FaceType face);
         bool add_cube_at(const math::Vector3 &position, float edge_size, BlockName cube_type);
         bool add_cube_next_to(math::Vector4 selected_cube_face);
 
-        // FIXME: NOT OPTIMAL AT ALL
+        bool remove_face_at(const math::Vector3 &cube_position, FaceType face);
         bool remove_cube_at(const math::Vector3 &cube_position);
 
         bool remove_cube_info(math::Vector3 cube_position);
+        bool update_cube_info_face_index(math::Vector3 cube_position, FaceType face, int face_index);
+        bool update_cube_info_faces_bool(math::Vector3 cube_position, FaceType face, bool face_bool);
+
         bool update_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
         bool insert_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
         std::optional<CubeInfo> get_cube_info(math::Vector3 cube_position) const;
@@ -58,7 +62,7 @@ namespace minimc {
         texture_id_map look_up_texture_ids_ = texture_id_map();
         math::Vector3 position_;
         std::vector<Vertex> vector_ = std::vector<Vertex>();
-        int size_ = 0;
+        int face_size_ = 0;
     };
 
 } // namespace minimc

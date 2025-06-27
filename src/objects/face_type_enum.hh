@@ -3,19 +3,17 @@
 namespace minimc {
 
     enum FaceType {
-        NO_FACE = 0,
+        FRONT = 0,
+        BACK = 1,
 
-        FRONT = 1,
-        BACK = 2,
+        LEFT = 2,
+        RIGHT = 3,
 
-        LEFT = 3,
-        RIGHT = 4,
+        BOTTOM = 4,
+        TOP = 5,
 
-        BOTTOM = 5,
-        TOP = 6,
-
-        SIDE = 7,
-        ALL = 8,
+        SIDE = 6,
+        ALL = 7,
     };
 
 }
