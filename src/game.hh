@@ -46,6 +46,7 @@ namespace minimc {
         void update_selected_block_face(const float block_face[4]);
         void update_view() const;
         void update_projection();
+        void update_hotbar_slot(unsigned int slot);
 
         static double to_rad(double degree_angle);
 

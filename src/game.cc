@@ -70,14 +70,11 @@ namespace minimc {
     void Game::error_callback(int, const char *description) { std::cerr << "GLFW Error: " << description << "\n"; }
 
     void Game::framebuffer_size_callback(GLFWwindow *, int width, int height) {
-        int window_width;
-        int window_height;
-        glfwGetFramebufferSize(window_, &window_width, &window_height);
-        glViewport(0, 0, window_width, window_height);
+        glViewport(0, 0, width, height);
         std::cout << "Framebuffer size: " << width << " x " << height << "\n";
-        window_width_ = window_width;
-        window_height_ = window_height;
-        aspect_ratio_ = static_cast<float>(window_width) / static_cast<float>(window_height);
+        window_width_ = width;
+        window_height_ = height;
+        aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
 
         update_fbo_window();
         update_projection();
@@ -216,14 +213,7 @@ namespace minimc {
             } else if (yoffset == -1) {
                 selected_hotbar_slot_ = 8 - (9 - selected_hotbar_slot_) % 9;
             }
-            screen_program_->use();
-            screen_->change_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
-                                                  texture_manager_->get_texture("hotbar_selection"),
-                                                  selected_hotbar_slot_);
-
-            screen_vertices_ = screen_->get_vector();
-            update_screen_vao();
-            render_program_->use();
+            update_hotbar_slot(selected_hotbar_slot_);
         }
     }
 
@@ -239,10 +229,19 @@ namespace minimc {
             }
 
             // Unfocus window
-            if (key == GLFW_KEY_TAB && global_mouse_.focused) {
+            else if (key == GLFW_KEY_TAB && global_mouse_.focused) {
                 glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
                 global_mouse_.focused = false;
                 global_mouse_.first_mouse = true;
+            } else {
+                unsigned int slot = 0;
+                for (int key_macro = GLFW_KEY_1; key_macro <= GLFW_KEY_9; key_macro++) {
+                    if (key == key_macro && global_mouse_.focused) {
+                        update_hotbar_slot(slot);
+                        break;
+                    }
+                    slot++;
+                }
             }
         }
     }
@@ -335,6 +334,17 @@ namespace minimc {
         glUniformMatrix4fv(uniform_locations_.at("projection_matrix"), 1, GL_FALSE, proj_ptr);
     }
 
+    void Game::update_hotbar_slot(const unsigned int slot) {
+        screen_program_->use();
+        selected_hotbar_slot_ = slot;
+        screen_->change_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
+                                              texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
+
+        screen_vertices_ = screen_->get_vector();
+        update_screen_vao();
+        render_program_->use();
+    }
+
     double Game::to_rad(const double degree_angle) { return degree_angle * std::numbers::pi / 180.0f; }
 
     GLFWwindow *Game::init_glfw() {
@@ -365,8 +375,8 @@ namespace minimc {
         int window_width;
         int window_height;
         glfwGetFramebufferSize(window_, &window_width, &window_height);
+        aspect_ratio_ = static_cast<float>(window_width) / static_cast<float>(window_height);
         glViewport(0, 0, window_width_, window_height_);
-        aspect_ratio_ = static_cast<float>(window_width_) / static_cast<float>(window_height_);
 
         glfwSetFramebufferSizeCallback(window_, framebuffer_size_callback_dispatch);
         glfwSetCursorPosCallback(window_, mouse_cursor_callback_dispatch);
