@@ -66,29 +66,13 @@ namespace minimc {
 
     void Screen::add_hotbar_selection_slot(float aspect_ratio, Texture *hotbar_texture,
                                            Texture *hotbar_selection_texture, unsigned int slot) {
-        // Aspect ratio of the hotbar texture
-        const float hotbar_aspect_ratio = hotbar_texture->get_width() / hotbar_texture->get_height();
-
-        // Aspect ratio of the hotbar selection texture
-        const float hotbar_selection_aspect_ratio =
-                hotbar_selection_texture->get_width() / hotbar_selection_texture->get_height();
-
-        // Percent of screen size from the bottom
-        const float down_percent_bound = 0.01f;
-        // Percent of screen size from the width
-        const float width_percent = 0.35f;
-        // The rest is calculated to respect the aspect ratio of the hotbar
-        const float height_percent = width_percent / hotbar_aspect_ratio * aspect_ratio / hotbar_selection_aspect_ratio;
-        const float width_selected = width_percent * hotbar_selection_aspect_ratio / 9.0f * 1.1f;
-
         hotbar_id_ = size_;
 
-        add_rectangle((1 - width_percent) / 2.0f + (width_percent / 9.0f * 0.99f) * static_cast<float>(slot),
-                      width_selected, down_percent_bound, height_percent / hotbar_selection_aspect_ratio, 2,
-                      HOTBAR_SELECTION);
+        add_rectangle(0, 0, 0, 0, 2, HOTBAR_SELECTION);
+        update_hotbar_selection_slot(aspect_ratio, hotbar_texture, hotbar_selection_texture, slot);
     }
 
-    void Screen::change_position(const float x, const float y, const float z, const int index) {
+    void Screen::update_position(const float x, const float y, const float z, const int index) {
         ScreenVertex vertex = vector_[index];
         vertex.x = x;
         vertex.y = y;
@@ -96,20 +80,20 @@ namespace minimc {
         vector_[index] = vertex;
     }
 
-    void Screen::change_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
+    void Screen::update_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
                              int id) {
         // Upper-left triangle |/
-        change_position(point3[0], point3[1], point3[2], id);
-        change_position(point2[0], point2[1], point2[2], id + 1);
-        change_position(point1[0], point1[1], point1[2], id + 2);
+        update_position(point3[0], point3[1], point3[2], id);
+        update_position(point2[0], point2[1], point2[2], id + 1);
+        update_position(point1[0], point1[1], point1[2], id + 2);
 
         // Lower-right triangle /|
-        change_position(point4[0], point4[1], point4[2], id + 3);
-        change_position(point3[0], point3[1], point3[2], id + 4);
-        change_position(point1[0], point1[1], point1[2], id + 5);
+        update_position(point4[0], point4[1], point4[2], id + 3);
+        update_position(point3[0], point3[1], point3[2], id + 4);
+        update_position(point1[0], point1[1], point1[2], id + 5);
     }
 
-    void Screen::change_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
+    void Screen::update_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
                                   float height_percent, int layer, int index) {
         float width_begin = left_percent_bound * 2 - 1;
         float width_end = (left_percent_bound + width_percent) * 2 - 1;
@@ -118,12 +102,12 @@ namespace minimc {
 
         const float layer_weight = layer * -0.01f;
 
-        change_face({width_begin, height_end, layer_weight}, {width_begin, height_begin, layer_weight},
+        update_face({width_begin, height_end, layer_weight}, {width_begin, height_begin, layer_weight},
                     {width_end, height_begin, layer_weight}, {width_end, height_end, layer_weight}, index);
     }
 
 
-    void Screen::change_hotbar_selection_slot(float aspect_ratio, Texture *hotbar_texture,
+    void Screen::update_hotbar_selection_slot(float aspect_ratio, Texture *hotbar_texture,
                                               Texture *hotbar_selection_texture, unsigned int slot) {
         // Aspect ratio of the hotbar texture
         const float hotbar_aspect_ratio = hotbar_texture->get_width() / hotbar_texture->get_height();
@@ -140,9 +124,40 @@ namespace minimc {
         const float height_percent = width_percent / hotbar_aspect_ratio * aspect_ratio / hotbar_selection_aspect_ratio;
         const float width_selected = width_percent * hotbar_selection_aspect_ratio / 9.0f * 1.1f;
 
-        change_rectangle((1 - width_percent) / 2.0f + (width_percent / 9.0f * 0.99f) * static_cast<float>(slot),
+        update_rectangle((1 - width_percent) / 2.0f + (width_percent / 9.0f * 0.99f) * static_cast<float>(slot),
                          width_selected, down_percent_bound, height_percent / hotbar_selection_aspect_ratio, 2,
                          hotbar_id_ * 6);
+    }
+
+    void Screen::add_crosshair(int window_width, int window_height, float last_x, float last_y) {
+
+        crosshair_id_ = size_;
+
+        add_rectangle(0, 0, 0, 0, 5, CROSSHAIR);
+        update_crosshair(window_width, window_height, last_x, last_y);
+    }
+
+    void Screen::update_crosshair(int window_width, int window_height, float last_x, float last_y) {
+        const auto window_width_float = static_cast<float>(window_width);
+        const auto window_height_float = static_cast<float>(window_height);
+        const float aspect_ratio = window_width_float / window_height_float;
+
+        const int x = (static_cast<int>(last_x) % window_width);
+        const int y = window_height - (static_cast<int>(last_y) % window_height);
+
+        float width = 0.05;
+        float height = 0.05;
+
+        if (aspect_ratio < 1.0f) {
+            width = width / aspect_ratio;
+        } else {
+            height = height * aspect_ratio;
+        }
+
+        const float x_percent = static_cast<float>(x) / window_width_float - width / 2;
+        const float y_percent = static_cast<float>(y) / window_height_float - height / 2;
+
+        update_rectangle(x_percent, width, y_percent, height, 5, crosshair_id_ * 6);
     }
 
     void Screen::reset() {

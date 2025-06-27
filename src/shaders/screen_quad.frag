@@ -5,6 +5,7 @@ layout (location = 0) out vec4 output_color;
 uniform sampler2D screen_texture;
 uniform sampler2D hotbar_texture;
 uniform sampler2D hotbar_selection_texture;
+uniform sampler2D crosshair_texture;
 
 uniform int window_width;
 uniform int window_height;
@@ -21,45 +22,45 @@ int PADDED_CHAR_HEIGHT = CHAR_HEIGHT + 1;
 // represent each pixel line by an bitmap integer
 // because each row has 5 pixels, each element goes from 0 to 31 and the bit of index i represents if the pixel at index i is lit.
 const int font_data[36 * 7] = int[](
-    // integers from 0 to 9
-    14, 17, 17, 17, 17, 17, 14,
-    4, 12, 4, 4, 4, 4, 14,
-    14, 17, 1, 2, 4, 8, 31,
-    14, 17, 1, 6, 1, 17, 14,
-    2, 6, 10, 18, 31, 2, 2,
-    31, 16, 30, 1, 1, 17, 14,
-    6, 8, 16, 30, 17, 17, 14,
-    31, 1, 2, 4, 8, 8, 8,
-    14, 17, 17, 14, 17, 17, 14,
-    // letters from A to Z
-    14, 17, 17, 15, 1, 2, 12,
-    14, 17, 17, 31, 17, 17, 17,
-    30, 17, 17, 30, 17, 17, 30,
-    14, 17, 16, 16, 16, 17, 14,
-    28, 18, 17, 17, 17, 18, 28,
-    31, 16, 16, 30, 16, 16, 31,
-    31, 16, 16, 30, 16, 16, 16,
-    17, 17, 17, 31, 17, 17, 17,
-    14, 4, 4, 4, 4, 4, 14,
-    16, 16, 16, 16, 16, 16, 31,
-    17, 27, 21, 17, 17, 17, 17,
-    17, 25, 21, 19, 17, 17, 17,
-    14, 17, 17, 17, 17, 17, 14,
-    30, 17, 17, 30, 16, 16, 16,
-    30, 17, 17, 30, 20, 18, 17,
-    14, 17, 16, 14, 1, 17, 14,
-    31, 4, 4, 4, 4, 4, 4,
-    17, 17, 17, 17, 17, 17, 14,
-    17, 17, 10, 4, 10, 17, 17,
-    17, 17, 10, 4, 4, 4, 4,
-    31, 1, 2, 4, 8, 16, 31,
-    // other characters : ' ', ':', '.', '-', '+', '/'
-    0, 0, 0, 0, 0, 0, 0,
-    0, 12, 12, 0, 12, 12, 0,
-    0, 0, 0, 0, 0, 12, 12,
-    0, 0, 0, 14, 0, 0, 0,
-    0, 4, 4, 31, 4, 4, 0,
-    1, 2, 2, 4, 8, 8, 16
+// integers from 0 to 9
+14, 17, 17, 17, 17, 17, 14,
+4, 12, 4, 4, 4, 4, 14,
+14, 17, 1, 2, 4, 8, 31,
+14, 17, 1, 6, 1, 17, 14,
+2, 6, 10, 18, 31, 2, 2,
+31, 16, 30, 1, 1, 17, 14,
+6, 8, 16, 30, 17, 17, 14,
+31, 1, 2, 4, 8, 8, 8,
+14, 17, 17, 14, 17, 17, 14,
+// letters from A to Z
+14, 17, 17, 15, 1, 2, 12,
+14, 17, 17, 31, 17, 17, 17,
+30, 17, 17, 30, 17, 17, 30,
+14, 17, 16, 16, 16, 17, 14,
+28, 18, 17, 17, 17, 18, 28,
+31, 16, 16, 30, 16, 16, 31,
+31, 16, 16, 30, 16, 16, 16,
+17, 17, 17, 31, 17, 17, 17,
+14, 4, 4, 4, 4, 4, 14,
+16, 16, 16, 16, 16, 16, 31,
+17, 27, 21, 17, 17, 17, 17,
+17, 25, 21, 19, 17, 17, 17,
+14, 17, 17, 17, 17, 17, 14,
+30, 17, 17, 30, 16, 16, 16,
+30, 17, 17, 30, 20, 18, 17,
+14, 17, 16, 14, 1, 17, 14,
+31, 4, 4, 4, 4, 4, 4,
+17, 17, 17, 17, 17, 17, 14,
+17, 17, 10, 4, 10, 17, 17,
+17, 17, 10, 4, 4, 4, 4,
+31, 1, 2, 4, 8, 16, 31,
+// other characters : ' ', ':', '.', '-', '+', '/'
+0, 0, 0, 0, 0, 0, 0,
+0, 12, 12, 0, 12, 12, 0,
+0, 0, 0, 0, 0, 12, 12,
+0, 0, 0, 14, 0, 0, 0,
+0, 4, 4, 31, 4, 4, 0,
+1, 2, 2, 4, 8, 8, 16
 );
 
 bool isPixelLit(int char_index, int pixel_x, int pixel_y) {
@@ -118,15 +119,16 @@ void main() {
         vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
 
         vec4 text_color = renderText(screen_pos, 50, 50, 10);
+        //
+        //        if (max(pixel_x, pixel_y) <= 8 && (pixel_x <= 1 || pixel_y <= 1))
+        //        {
+        //            cursor_color = vec4(0.5, 0.5, 0.5, 0);
+        //        } else {
+        //            cursor_color = vec4(0, 0, 0, 0);
+        //        }
 
-        if (max(pixel_x, pixel_y) <= 8 && (pixel_x <= 1 || pixel_y <= 1))
-        {
-            cursor_color = vec4(0.5, 0.5, 0.5, 0);
-        } else {
-            cursor_color = vec4(0, 0, 0, 0);
-        }
-
-        ui_texture = texture(screen_texture, uv) + text_color + cursor_color;
+        //        ui_texture = texture(screen_texture, uv) + text_color + cursor_color;
+        ui_texture = texture(screen_texture, uv) + text_color;
     }
     // HOTBAR
     else if (texture_enum == 1)
@@ -144,6 +146,15 @@ void main() {
     else if (texture_enum == 2)
     {
         ui_texture = texture(hotbar_selection_texture, uv);
+        if (distance(ui_texture, vec4(0, 0, 0, 1)) <= 0.5)
+        {
+            ui_texture.a = 0;
+        }
+    }
+    // CROSSHAIR
+    else if (texture_enum == 5)
+    {
+        ui_texture = texture(crosshair_texture, uv);
         if (distance(ui_texture, vec4(0, 0, 0, 1)) <= 0.5)
         {
             ui_texture.a = 0;

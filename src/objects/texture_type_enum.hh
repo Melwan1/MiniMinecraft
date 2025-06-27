@@ -8,6 +8,7 @@ namespace minimc {
         HOTBAR_SELECTION = 2,
         HOTBAR_ITEM_FLAT = 3,
         HOTBAR_ITEM_CUBE = 4,
+        CROSSHAIR = 5,
     };
 
 }

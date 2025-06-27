@@ -56,6 +56,8 @@ namespace minimc {
         void bind_render_program_textures(const std::string &texture_name) const;
         void bind_screen_quad_texture() const;
 
+        void reset_screen_ui();
+
         GLFWwindow *init_glfw();
         bool init_glew();
         void init_programs();
@@ -93,8 +95,8 @@ namespace minimc {
 
         unsigned int selected_hotbar_slot_ = 0;
 
-        Mouse global_mouse_;
-        Camera global_camera_;
+        Mouse mouse_;
+        Camera camera_;
 
         GLuint render_vao_, render_vbo_;
         GLuint screen_vao_, screen_vbo_;

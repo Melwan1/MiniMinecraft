@@ -80,12 +80,7 @@ namespace minimc {
         update_projection();
 
         // Update the size of the UI
-        screen_->reset();
-        screen_->add_screen();
-        screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
-        screen_->add_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
-                                           texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
-        screen_vertices_ = screen_->get_vector();
+        reset_screen_ui();
 
         update_screen_vao();
 
@@ -95,41 +90,54 @@ namespace minimc {
     void Game::mouse_cursor_callback(GLFWwindow *window, const double x, const double y) {
         (void) window;
 
+        std::cout << "Cursor callback: " << x << ", " << y << std::endl;
+
         constexpr float sensitivity = 0.1f;
 
-        if (global_mouse_.first_mouse) {
-            global_mouse_.last_x = x;
-            global_mouse_.last_y = y;
-            global_mouse_.first_mouse = false;
+        if (mouse_.first_mouse) {
+            mouse_.last_x = x;
+            mouse_.last_y = y;
+            mouse_.first_mouse = false;
         }
 
-        float x_offset = static_cast<float>(global_mouse_.last_x - x);
-        float y_offset = static_cast<float>(global_mouse_.last_y - y);
+        float x_offset = static_cast<float>(mouse_.last_x - x);
+        float y_offset = static_cast<float>(mouse_.last_y - y);
 
-        global_mouse_.last_x = x;
-        global_mouse_.last_y = y;
+        if (mouse_.free_crosshair) {
+            mouse_.last_x = std::ranges::clamp(x, 2.0, static_cast<double>(window_width_ - 2));
+            mouse_.last_y = std::ranges::clamp(y, 2.0, static_cast<double>(window_height_ - 2));
+
+            glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
+
+            screen_->update_crosshair(window_width_, window_height_, x, y);
+
+            screen_vertices_ = screen_->get_vector();
+            update_screen_vao();
+            return;
+        }
+
+        mouse_.last_x = x;
+        mouse_.last_y = y;
 
         x_offset *= sensitivity;
         y_offset *= sensitivity;
 
-        global_camera_.yaw += x_offset;
-        global_camera_.pitch += y_offset;
+        camera_.yaw += x_offset;
+        camera_.pitch += y_offset;
 
         // Head rotation is limited : from ground to sky
-        global_camera_.pitch = std::clamp(global_camera_.pitch, -89.9f, 89.9f);
+        camera_.pitch = std::clamp(camera_.pitch, -89.9f, 89.9f);
 
         // Convert yaw/pitch to a direction vector
-        const float rad_yaw = to_rad(global_camera_.yaw);
-        const float rad_pitch = to_rad(global_camera_.pitch);
+        const float rad_yaw = to_rad(camera_.yaw);
+        const float rad_pitch = to_rad(camera_.pitch);
 
         const math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
                                       std::sin(rad_yaw) * std::cos(rad_pitch)};
 
-        global_camera_.looking_direction = direction.normalize();
-        global_camera_.forward =
-                math::Vector3{global_camera_.looking_direction[0], 0.0f, global_camera_.looking_direction[2]}
-                        .normalize();
-        global_camera_.right = global_camera_.forward.cross_product(global_camera_.up).normalize();
+        camera_.looking_direction = direction.normalize();
+        camera_.forward = math::Vector3{camera_.looking_direction[0], 0.0f, camera_.looking_direction[2]}.normalize();
+        camera_.right = camera_.forward.cross_product(camera_.up).normalize();
 
         update_view();
     }
@@ -144,7 +152,7 @@ namespace minimc {
             // Release left click detected
             if (action == GLFW_RELEASE && mouse_left_click_state == GLFW_PRESS) {
                 // Window is focused -> mouse will be visible and game "stopped"
-                if (global_mouse_.focused) {
+                if (mouse_.focused) {
                     // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
                     // global_mouse_.focused = false;
                     // global_mouse_.first_mouse = true;
@@ -161,7 +169,7 @@ namespace minimc {
                 // Window is not focused -> mouse will not be visible and game "resumed"
                 else {
                     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-                    global_mouse_.focused = true;
+                    mouse_.focused = true;
                 }
             }
             mouse_left_click_state = action;
@@ -171,7 +179,7 @@ namespace minimc {
             // Release right click detected
             if (action == GLFW_RELEASE && mouse_right_click_state == GLFW_PRESS) {
                 // Window is focused
-                if (global_mouse_.focused) {
+                if (mouse_.focused) {
 
                     // Create a new block
                     if (cubes_->add_cube_next_to(selected_block_face_)) {
@@ -189,7 +197,7 @@ namespace minimc {
             // Release middle click detected
             if (action == GLFW_RELEASE && mouse_middle_click_state == GLFW_PRESS) {
                 // Window is focused
-                if (global_mouse_.focused) {
+                if (mouse_.focused) {
 
                     // Create a new block
                     if (cubes_->add_cube_next_to(selected_block_face_)) {
@@ -229,14 +237,46 @@ namespace minimc {
             }
 
             // Unfocus window
-            else if (key == GLFW_KEY_TAB && global_mouse_.focused) {
+            else if (key == GLFW_KEY_TAB && mouse_.focused) {
                 glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-                global_mouse_.focused = false;
-                global_mouse_.first_mouse = true;
+                mouse_.focused = false;
+                mouse_.first_mouse = true;
+            } else if (key == GLFW_KEY_F && mouse_.focused) {
+                // Exit free crosshair mode
+                if (mouse_.free_crosshair) {
+                    mouse_.free_crosshair = false;
+
+                    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+
+                    // Put back the crosshair in the middle
+                    mouse_.last_x = static_cast<float>(window_width_) / 2;
+                    mouse_.last_y = static_cast<float>(window_height_) / 2;
+                    glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
+
+                    // Update the crosshair (back to middle)
+                    screen_->update_crosshair(window_width_, window_height_, mouse_.last_x, mouse_.last_y);
+                    screen_vertices_ = screen_->get_vector();
+                    update_screen_vao();
+                }
+                // Enter free crosshair mode
+                else {
+                    mouse_.free_crosshair = true;
+
+                    glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+                    // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
+                    // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_CAPTURED);
+
+                    // Put back the crosshair in the middle
+                    mouse_.last_x = static_cast<float>(window_width_) / 2;
+                    mouse_.last_y = static_cast<float>(window_height_) / 2;
+                    glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
+
+                    // No need to update the crosshair
+                }
             } else {
                 unsigned int slot = 0;
                 for (int key_macro = GLFW_KEY_1; key_macro <= GLFW_KEY_9; key_macro++) {
-                    if (key == key_macro && global_mouse_.focused) {
+                    if (key == key_macro && mouse_.focused) {
                         update_hotbar_slot(slot);
                         break;
                     }
@@ -255,26 +295,26 @@ namespace minimc {
 
         // Front and back movement (along camera's forward direction)
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-            total_movement += global_camera_.forward * speed;
+            total_movement += camera_.forward * speed;
         } else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-            total_movement += global_camera_.forward * -speed;
+            total_movement += camera_.forward * -speed;
         }
 
         // Left and right movement (along camera's right direction)
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-            total_movement += global_camera_.right * speed;
+            total_movement += camera_.right * speed;
         } else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-            total_movement += global_camera_.right * -speed;
+            total_movement += camera_.right * -speed;
         }
 
         // Up and down movement (world Y-axis, or use camera's up vector)
         if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
-            total_movement += global_camera_.up * speed;
+            total_movement += camera_.up * speed;
         } else if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
-            total_movement += global_camera_.up * -speed;
+            total_movement += camera_.up * -speed;
         }
 
-        global_camera_.origin += total_movement;
+        camera_.origin += total_movement;
     }
 
     void Game::update_selected_block_face(const float block_face[4]) {
@@ -303,8 +343,8 @@ namespace minimc {
     }
 
     void Game::update_view() const {
-        const math::Matrix4 look_at = math::look_at(global_camera_.looking_direction, global_camera_.up);
-        const math::Matrix4 position_translation = translation(-global_camera_.origin);
+        const math::Matrix4 look_at = math::look_at(camera_.looking_direction, camera_.up);
+        const math::Matrix4 position_translation = translation(-camera_.origin);
         const math::Matrix4 model_view = position_translation * look_at;
 
         const GLfloat *model_view_ptr = model_view.to_array();
@@ -337,7 +377,7 @@ namespace minimc {
     void Game::update_hotbar_slot(const unsigned int slot) {
         screen_program_->use();
         selected_hotbar_slot_ = slot;
-        screen_->change_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
+        screen_->update_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
                                               texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
 
         screen_vertices_ = screen_->get_vector();
@@ -430,8 +470,9 @@ namespace minimc {
         }
 
         // Screen program uniforms
-        static std::vector<std::string> screen_program_uniforms = {"window_height", "window_width", "screen_texture",
-                                                                   "hotbar_texture", "hotbar_selection_texture"};
+        static std::vector<std::string> screen_program_uniforms = {
+                "window_height",    "window_width", "screen_texture", "hotbar_texture", "hotbar_selection_texture",
+                "crosshair_texture"};
         for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
@@ -588,6 +629,31 @@ namespace minimc {
         glActiveTexture(GL_TEXTURE2);
         glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("hotbar_selection"));
         glUniform1i(uniform_locations_.at("hotbar_selection_texture"), 2);
+
+        glActiveTexture(GL_TEXTURE3);
+        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("crosshair"));
+        glUniform1i(uniform_locations_.at("crosshair_texture"), 3);
+    }
+
+    void Game::reset_screen_ui() {
+        screen_->reset();
+        screen_->add_screen();
+        screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
+        screen_->add_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
+                                           texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
+
+        float x, y;
+        if (mouse_.first_mouse || !mouse_.free_crosshair) {
+            x = static_cast<float>(window_width_) / 2;
+            y = static_cast<float>(window_height_) / 2;
+            mouse_.first_mouse = false;
+        } else {
+            x = mouse_.last_x;
+            y = mouse_.last_y;
+        }
+
+        screen_->add_crosshair(window_width_, window_height_, x, y);
+        screen_vertices_ = screen_->get_vector();
     }
 
     Game::Game() {
@@ -621,11 +687,6 @@ namespace minimc {
 
         // Generate screen UI
         screen_ = Screen::make_unique();
-        screen_->add_screen();
-        screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
-        screen_->add_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
-                                           texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
-        screen_vertices_ = screen_->get_vector();
 
         // Initialization of VAO for cubes
         init_render_vao();
@@ -643,7 +704,7 @@ namespace minimc {
         // float last_block_face[4];
 
         while (!glfwWindowShouldClose(window_)) {
-            if (global_mouse_.focused == false) {
+            if (mouse_.focused == false) {
                 glfwPollEvents();
                 continue;
             }
@@ -670,11 +731,18 @@ namespace minimc {
 
             // Read FBO for picking ids
             glReadBuffer(GL_COLOR_ATTACHMENT1);
+            int x, y;
 
             float pixel_block_face[4];
-            const int x = window_width_ / 2;
-            const int y = window_height_ - (window_height_ / 2);
-            glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
+            if (mouse_.free_crosshair) {
+                x = static_cast<int>(mouse_.last_x) % window_width_;
+                y = window_height_ - static_cast<int>(mouse_.last_y) % window_height_;
+                glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
+            } else {
+                x = window_width_ / 2;
+                y = window_height_ - (window_height_ / 2);
+                glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
+            }
 
             update_selected_block_face(pixel_block_face);
 

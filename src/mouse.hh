@@ -6,6 +6,7 @@ namespace minimc {
         float last_x, last_y;
         bool first_mouse = true;
         bool focused = true;
+        bool free_crosshair = false;
     };
 
 } // namespace minimc

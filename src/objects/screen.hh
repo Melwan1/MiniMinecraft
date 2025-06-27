@@ -27,18 +27,25 @@ namespace minimc {
         void add_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
                            float height_percent, int layer, TextureType texture_type);
 
+        // SCREEN
         void add_screen();
+
+        // HOTBAR
         void add_hotbar(float aspect_ratio, Texture *hotbar_texture);
         void add_hotbar_selection_slot(float aspect_ratio, Texture *hotbar_texture, Texture *hotbar_selection_texture,
                                        unsigned int slot);
 
-        void change_position(float x, float y, float z, int index);
-        void change_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
+        void update_position(float x, float y, float z, int index);
+        void update_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
                          int id);
-        void change_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
+        void update_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
                               float height_percent, int layer, int index);
-        void change_hotbar_selection_slot(float aspect_ratio, Texture *hotbar_texture,
+        void update_hotbar_selection_slot(float aspect_ratio, Texture *hotbar_texture,
                                           Texture *hotbar_selection_texture, unsigned int slot);
+
+        // CROSSHAIR
+        void add_crosshair(int window_width, int window_height, float last_x, float last_y);
+        void update_crosshair(int window_width, int window_height, float last_x, float last_y);
 
         void reset();
 
@@ -46,6 +53,7 @@ namespace minimc {
         std::vector<ScreenVertex> vector_ = std::vector<ScreenVertex>();
         int size_ = 0;
         int hotbar_id_;
+        int crosshair_id_;
     };
 
 } // namespace minimc
