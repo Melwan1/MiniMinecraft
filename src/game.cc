@@ -70,11 +70,14 @@ namespace minimc {
     void Game::error_callback(int, const char *description) { std::cerr << "GLFW Error: " << description << "\n"; }
 
     void Game::framebuffer_size_callback(GLFWwindow *, int width, int height) {
-        glViewport(0, 0, width, height);
+        int window_width;
+        int window_height;
+        glfwGetFramebufferSize(window_, &window_width, &window_height);
+        glViewport(0, 0, window_width, window_height);
         std::cout << "Framebuffer size: " << width << " x " << height << "\n";
-        window_width_ = width;
-        window_height_ = height;
-        aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
+        window_width_ = window_width;
+        window_height_ = window_height;
+        aspect_ratio_ = static_cast<float>(window_width) / static_cast<float>(window_height);
 
         update_fbo_window();
         update_projection();
@@ -359,7 +362,9 @@ namespace minimc {
         glfwMakeContextCurrent(window_);
         // The size of the framebuffer does not change when the resize window callback is called
         // if the following line remains
-        // glfwGetFramebufferSize(window_, &window_width_, &window_height_);
+        int window_width;
+        int window_height;
+        glfwGetFramebufferSize(window_, &window_width, &window_height);
         glViewport(0, 0, window_width_, window_height_);
         aspect_ratio_ = static_cast<float>(window_width_) / static_cast<float>(window_height_);
 
