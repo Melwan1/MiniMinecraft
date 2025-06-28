@@ -224,9 +224,9 @@ namespace minimc {
                         }
 
                         if (slot_empty) {
-                            screen_->add_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_, hotbar_.get());
+                            screen_->add_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_);
                         } else {
-                            screen_->update_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_, hotbar_.get());
+                            screen_->update_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_);
                         }
 
                         screen_program_->use();
@@ -405,8 +405,7 @@ namespace minimc {
     void Game::update_hotbar_slot(const unsigned int slot) {
         screen_program_->use();
         selected_hotbar_slot_ = slot;
-        screen_->update_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
-                                              texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
+        screen_->update_hotbar_selection_slot(aspect_ratio_, selected_hotbar_slot_);
 
         screen_vertices_ = screen_->get_vector();
         update_screen_vao();
@@ -678,15 +677,15 @@ namespace minimc {
     void Game::reset_screen_ui() {
         screen_->reset();
         screen_->add_screen();
-        screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
-        screen_->add_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
-                                           texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
+        screen_->add_hotbar(aspect_ratio_);
+        screen_->add_hotbar_selection_slot(aspect_ratio_, selected_hotbar_slot_);
 
         // Hotbar items
         for (int i = 0; i < 9; i++) {
-            screen_->add_hotbar_item_flat_slot(aspect_ratio_, i, hotbar_.get());
+            screen_->add_hotbar_item_flat_slot(aspect_ratio_, i);
         }
 
+        // Crosshair
         float x, y;
         if (mouse_.first_mouse || !mouse_.free_crosshair) {
             x = static_cast<float>(window_width_) / 2;
@@ -730,8 +729,11 @@ namespace minimc {
         cubes_->add_cube_at(math::Vector3{1, -1, 1}, 1.0f, STONE);
         render_vertices_ = cubes_->get_vector();
 
+        // Generate hotbar
+        hotbar_ = Hotbar::make_unique(texture_manager_->get_texture("hotbar"));
+
         // Generate screen UI
-        screen_ = Screen::make_unique();
+        screen_ = Screen::make_unique(hotbar_.get());
 
         // Initialization of VAO for cubes
         init_render_vao();
@@ -741,8 +743,6 @@ namespace minimc {
         // Update the view and projection uniform matrix
         update_view();
         update_projection();
-
-        hotbar_ = Hotbar::make_unique(texture_manager_->get_texture("hotbar"));
     }
 
 
@@ -780,6 +780,7 @@ namespace minimc {
             glReadBuffer(GL_COLOR_ATTACHMENT1);
             int x, y;
 
+            // Get the data of the block focused by the cursor
             float pixel_block_face[4];
             if (mouse_.free_crosshair) {
                 x = static_cast<int>(mouse_.last_x) % window_width_;
