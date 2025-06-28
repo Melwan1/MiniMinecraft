@@ -44,7 +44,7 @@ namespace minimc {
 
         bool add_face_at(math::Vector3 &position, FaceType face);
         bool add_cube_at(const math::Vector3 &position, float edge_size, BlockName cube_type);
-        bool add_cube_next_to(math::Vector4 selected_cube_face);
+        bool add_cube_next_to(math::Vector4 selected_cube_face, BlockName block);
 
         bool remove_face_at(const math::Vector3 &cube_position, FaceType face);
         bool remove_cube_at(const math::Vector3 &cube_position);

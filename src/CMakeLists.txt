@@ -6,6 +6,7 @@ target_sources(libmc PRIVATE
         mouse.cc mouse.hh
         vertex.cc vertex.hh
         screen_vertex.cc screen_vertex.hh
+        hotbar.cc hotbar.hh
         error_handling.hh)
 
 target_sources(main PRIVATE main.cc)

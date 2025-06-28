@@ -6,12 +6,14 @@ uniform sampler2D screen_texture;
 uniform sampler2D hotbar_texture;
 uniform sampler2D hotbar_selection_texture;
 uniform sampler2D crosshair_texture;
+uniform sampler2DArray item_block_texture;
 
 uniform int window_width;
 uniform int window_height;
 
 in vec2 uv;
 flat in int texture_enum;
+flat in int texture_index;
 
 int CHAR_WIDTH = 5;
 int CHAR_HEIGHT = 7;
@@ -151,6 +153,24 @@ void main() {
             ui_texture.a = 0;
         }
     }
+    // HOTBAR_ITEM_FLAT
+    else if (texture_enum == 3)
+    {
+        ui_texture = texture(item_block_texture, vec3(uv, texture_index));
+        if (ui_texture == vec4(0, 0, 0, 1))
+        {
+            ui_texture.a = 0;
+        }
+    }
+    // HOTBAR_ITEM_CUBE
+    else if (texture_enum == 4)
+    {
+        ui_texture = texture(item_block_texture, vec3(uv, texture_index));
+        if (ui_texture == vec4(0, 0, 0, 1))
+        {
+            ui_texture.a = 0;
+        }
+    }
     // CROSSHAIR
     else if (texture_enum == 5)
     {
@@ -160,6 +180,8 @@ void main() {
             ui_texture.a = 0;
         }
     }
+
+
 
     output_color = ui_texture;
 }

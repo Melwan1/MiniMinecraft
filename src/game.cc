@@ -182,7 +182,7 @@ namespace minimc {
                 if (mouse_.focused) {
 
                     // Create a new block
-                    if (cubes_->add_cube_next_to(selected_block_face_)) {
+                    if (cubes_->add_cube_next_to(selected_block_face_, hotbar_->slots[selected_hotbar_slot_].block)) {
                         render_vertices_ = cubes_->get_vector();
                         update_render_vao();
 
@@ -200,11 +200,39 @@ namespace minimc {
                 if (mouse_.focused) {
 
                     // Create a new block
-                    if (cubes_->add_cube_next_to(selected_block_face_)) {
-                        render_vertices_ = cubes_->get_vector();
-                        update_render_vao();
+                    // if (cubes_->add_cube_next_to(selected_block_face_)) {
+                    //     render_vertices_ = cubes_->get_vector();
+                    //     update_render_vao();
+                    //
+                    //     std::cout << "Added block" << std::endl;
+                    // }
 
-                        std::cout << "Added block" << std::endl;
+                    if (const auto block_opt = cubes_->get_cube_info(selected_block_face_)) {
+                        hotbar_->slots[selected_hotbar_slot_].number = 1;
+                        const bool slot_empty = hotbar_->slots[selected_hotbar_slot_].block == NO_BLOCK;
+
+                        const auto block = block_opt->cube_type;
+                        hotbar_->slots[selected_hotbar_slot_].block = block;
+
+                        for (auto face_type: {FRONT, SIDE, ALL}) {
+                            if (block_texture_array_->get_texture_id_map().at(block).contains(face_type)) {
+                                hotbar_->slots[selected_hotbar_slot_].texture_indexes[0] =
+                                        block_texture_array_->get_texture_id_map().at(block).at(face_type);
+
+                                break;
+                            }
+                        }
+
+                        if (slot_empty) {
+                            screen_->add_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_, hotbar_.get());
+                        } else {
+                            screen_->update_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_, hotbar_.get());
+                        }
+
+                        screen_program_->use();
+                        screen_vertices_ = screen_->get_vector();
+                        update_screen_vao();
+                        render_program_->use();
                     }
                 }
             }
@@ -470,9 +498,13 @@ namespace minimc {
         }
 
         // Screen program uniforms
-        static std::vector<std::string> screen_program_uniforms = {
-                "window_height",    "window_width", "screen_texture", "hotbar_texture", "hotbar_selection_texture",
-                "crosshair_texture"};
+        static std::vector<std::string> screen_program_uniforms = {"window_height",
+                                                                   "window_width",
+                                                                   "screen_texture",
+                                                                   "hotbar_texture",
+                                                                   "hotbar_selection_texture",
+                                                                   "crosshair_texture",
+                                                                   "item_block_texture"};
         for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
@@ -585,6 +617,10 @@ namespace minimc {
         glVertexAttribIPointer(2, 1, GL_INT, sizeof(ScreenVertex), (void *) (5 * sizeof(float)));
         glEnableVertexAttribArray(2);
 
+        // int item texture index  !! WARNING AttribIPointer and not AttribPointer ... !!
+        glVertexAttribIPointer(3, 1, GL_INT, sizeof(ScreenVertex), (void *) (5 * sizeof(float) + (1 * sizeof(int))));
+        glEnableVertexAttribArray(3);
+
         glBindVertexArray(0); // optional: unbind
     }
 
@@ -633,6 +669,10 @@ namespace minimc {
         glActiveTexture(GL_TEXTURE3);
         glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("crosshair"));
         glUniform1i(uniform_locations_.at("crosshair_texture"), 3);
+
+        glActiveTexture(GL_TEXTURE4);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, block_texture_array_->get_texture_array_id());
+        glUniform1i(uniform_locations_.at("item_block_texture"), 4);
     }
 
     void Game::reset_screen_ui() {
@@ -641,6 +681,11 @@ namespace minimc {
         screen_->add_hotbar(aspect_ratio_, texture_manager_->get_texture("hotbar"));
         screen_->add_hotbar_selection_slot(aspect_ratio_, texture_manager_->get_texture("hotbar"),
                                            texture_manager_->get_texture("hotbar_selection"), selected_hotbar_slot_);
+
+        // Hotbar items
+        for (int i = 0; i < 9; i++) {
+            screen_->add_hotbar_item_flat_slot(aspect_ratio_, i, hotbar_.get());
+        }
 
         float x, y;
         if (mouse_.first_mouse || !mouse_.free_crosshair) {
@@ -696,6 +741,8 @@ namespace minimc {
         // Update the view and projection uniform matrix
         update_view();
         update_projection();
+
+        hotbar_ = Hotbar::make_unique(texture_manager_->get_texture("hotbar"));
     }
 
 

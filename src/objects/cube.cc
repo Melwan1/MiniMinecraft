@@ -177,8 +177,8 @@ namespace minimc {
         if (neighbour_cube_info.has_value()) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
-            add_face(math::Vector3{x, y + l, z}, math::Vector3{x, y, z}, math::Vector3{x + l, y, z},
-                     math::Vector3{x + l, y + l, z}, neighbour_cube_type, BACK);
+            add_face(math::Vector3{x + l, y, z}, math::Vector3{x + l, y + l, z}, math::Vector3{x, y + l, z},
+                     math::Vector3{x, y, z}, neighbour_cube_type, BACK);
         }
 
         // Back face (facing +Z)
@@ -188,8 +188,8 @@ namespace minimc {
         if (neighbour_cube_info.has_value()) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
-            add_face(math::Vector3{x + l, y + l, z + l}, math::Vector3{x + l, y, z + l}, math::Vector3{x, y, z + l},
-                     math::Vector3{x, y + l, z + l}, neighbour_cube_type, FRONT);
+            add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y + l, z + l}, math::Vector3{x + l, y + l, z + l},
+                     math::Vector3{x + l, y, z + l}, neighbour_cube_type, FRONT);
         }
 
         // Left face (facing -X)
@@ -199,8 +199,8 @@ namespace minimc {
         if (neighbour_cube_info.has_value()) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
-            add_face(math::Vector3{x, y + l, z + l}, math::Vector3{x, y, z + l}, math::Vector3{x, y, z},
-                     math::Vector3{x, y + l, z}, neighbour_cube_type, RIGHT);
+            add_face(math::Vector3{x, y, z}, math::Vector3{x, y + l, z}, math::Vector3{x, y + l, z + l},
+                     math::Vector3{x, y, z + l}, neighbour_cube_type, RIGHT);
         }
 
         // Right face (facing +X)
@@ -210,8 +210,8 @@ namespace minimc {
         if (neighbour_cube_info.has_value()) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
-            add_face(math::Vector3{x + l, y + l, z}, math::Vector3{x + l, y, z}, math::Vector3{x + l, y, z + l},
-                     math::Vector3{x + l, y + l, z + l}, neighbour_cube_type, LEFT);
+            add_face(math::Vector3{x + l, y, z + l}, math::Vector3{x + l, y + l, z + l}, math::Vector3{x + l, y + l, z},
+                     math::Vector3{x + l, y, z}, neighbour_cube_type, LEFT);
         }
 
         // Bottom face (facing -Y)
@@ -247,7 +247,11 @@ namespace minimc {
         return true;
     }
 
-    bool Cube::add_cube_next_to(math::Vector4 selected_cube_face) {
+    bool Cube::add_cube_next_to(math::Vector4 selected_cube_face, BlockName block) {
+        if (block == NO_BLOCK) {
+            return false;
+        }
+
         math::Vector3 cube_position = selected_cube_face;
         const FaceType face_type = static_cast<FaceType>(selected_cube_face[3]);
 
@@ -280,7 +284,7 @@ namespace minimc {
                 break;
         }
 
-        return add_cube_at(cube_position, cube_info->edge_size, cube_info->cube_type);
+        return add_cube_at(cube_position, cube_info->edge_size, block);
     }
 
     bool Cube::remove_face_at(const math::Vector3 &cube_position, FaceType face) {

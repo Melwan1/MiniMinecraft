@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "camera.hh"
+#include "hotbar.hh"
 #include "mouse.hh"
 #include "objects/cube.hh"
 #include "objects/screen.hh"
@@ -94,6 +95,8 @@ namespace minimc {
         std::map<std::string, GLint> uniform_locations_;
 
         unsigned int selected_hotbar_slot_ = 0;
+
+        std::unique_ptr<Hotbar> hotbar_;
 
         Mouse mouse_;
         Camera camera_;

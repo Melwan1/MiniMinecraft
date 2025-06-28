@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 
+#include "hotbar.hh"
 #include "texture_type_enum.hh"
 #include "textures/texture.hh"
 
@@ -14,27 +15,27 @@ namespace minimc {
     std::unique_ptr<Screen> Screen::make_unique() { return std::make_unique<Screen>(); }
 
     void Screen::add_point(const float x, const float y, const float z, const float u, const float v,
-                           const TextureType texture_type) {
-        vector_.emplace_back(x, y, z, u, v, texture_type);
+                           const TextureType texture_type, const int item_texture_index) {
+        vector_.emplace_back(x, y, z, u, v, texture_type, item_texture_index);
     }
 
     void Screen::add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
-                          TextureType texture_type) {
+                          TextureType texture_type, int item_texture_index) {
         // Upper-left triangle |/
-        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type);
-        add_point(point2[0], point2[1], point2[2], 0.0f, 0.0f, texture_type);
-        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type);
+        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type, item_texture_index);
+        add_point(point2[0], point2[1], point2[2], 0.0f, 0.0f, texture_type, item_texture_index);
+        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type, item_texture_index);
 
         // Lower-right triangle /|
-        add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_type);
-        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type);
-        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type);
+        add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_type, item_texture_index);
+        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type, item_texture_index);
+        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type, item_texture_index);
 
         size_++;
     }
 
     void Screen::add_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
-                               float height_percent, int layer, TextureType texture_type) {
+                               float height_percent, int layer, TextureType texture_type, int item_texture_index) {
         float width_begin = left_percent_bound * 2 - 1;
         float width_end = (left_percent_bound + width_percent) * 2 - 1;
         float height_begin = down_percent_bound * 2 - 1;
@@ -43,12 +44,13 @@ namespace minimc {
         const float layer_weight = layer * -0.01f;
 
         add_face({width_begin, height_end, layer_weight}, {width_begin, height_begin, layer_weight},
-                 {width_end, height_begin, layer_weight}, {width_end, height_end, layer_weight}, texture_type);
+                 {width_end, height_begin, layer_weight}, {width_end, height_end, layer_weight}, texture_type,
+                 item_texture_index);
     }
 
     void Screen::add_screen() {
         // add_face({-1, 1, 0}, {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, SCREEN);
-        add_rectangle(0, 1, 0, 1, 0, SCREEN);
+        add_rectangle(0, 1, 0, 1, 0, SCREEN, -1);
     }
 
     void Screen::add_hotbar(float aspect_ratio, Texture *hotbar_texture) {
@@ -61,40 +63,42 @@ namespace minimc {
         // The rest is calculated to respect the aspect ratio of the hotbar
         const float height_percent = width_percent / hotbar_aspect_ratio * aspect_ratio;
 
-        add_rectangle((1 - width_percent) / 2, width_percent, down_percent_bound, height_percent, 1, HOTBAR);
+        add_rectangle((1 - width_percent) / 2, width_percent, down_percent_bound, height_percent, 1, HOTBAR, -1);
     }
 
     void Screen::add_hotbar_selection_slot(float aspect_ratio, Texture *hotbar_texture,
                                            Texture *hotbar_selection_texture, unsigned int slot) {
         hotbar_id_ = size_;
 
-        add_rectangle(0, 0, 0, 0, 2, HOTBAR_SELECTION);
+        add_rectangle(0, 0, 0, 0, 2, HOTBAR_SELECTION, 0);
         update_hotbar_selection_slot(aspect_ratio, hotbar_texture, hotbar_selection_texture, slot);
     }
 
-    void Screen::update_position(const float x, const float y, const float z, const int index) {
+    void Screen::update_position(const float x, const float y, const float z, const int index,
+                                 const int item_texture_index) {
         ScreenVertex vertex = vector_[index];
         vertex.x = x;
         vertex.y = y;
         vertex.z = z;
+        vertex.item_texture_index = item_texture_index;
         vector_[index] = vertex;
     }
 
     void Screen::update_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
-                             int id) {
+                             int index, const int item_texture_index) {
         // Upper-left triangle |/
-        update_position(point3[0], point3[1], point3[2], id);
-        update_position(point2[0], point2[1], point2[2], id + 1);
-        update_position(point1[0], point1[1], point1[2], id + 2);
+        update_position(point3[0], point3[1], point3[2], index, item_texture_index);
+        update_position(point2[0], point2[1], point2[2], index + 1, item_texture_index);
+        update_position(point1[0], point1[1], point1[2], index + 2, item_texture_index);
 
         // Lower-right triangle /|
-        update_position(point4[0], point4[1], point4[2], id + 3);
-        update_position(point3[0], point3[1], point3[2], id + 4);
-        update_position(point1[0], point1[1], point1[2], id + 5);
+        update_position(point4[0], point4[1], point4[2], index + 3, item_texture_index);
+        update_position(point3[0], point3[1], point3[2], index + 4, item_texture_index);
+        update_position(point1[0], point1[1], point1[2], index + 5, item_texture_index);
     }
 
     void Screen::update_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
-                                  float height_percent, int layer, int index) {
+                                  float height_percent, int layer, int index, int item_texture_index) {
         float width_begin = left_percent_bound * 2 - 1;
         float width_end = (left_percent_bound + width_percent) * 2 - 1;
         float height_begin = down_percent_bound * 2 - 1;
@@ -103,7 +107,8 @@ namespace minimc {
         const float layer_weight = layer * -0.01f;
 
         update_face({width_begin, height_end, layer_weight}, {width_begin, height_begin, layer_weight},
-                    {width_end, height_begin, layer_weight}, {width_end, height_end, layer_weight}, index);
+                    {width_end, height_begin, layer_weight}, {width_end, height_end, layer_weight}, index,
+                    item_texture_index);
     }
 
 
@@ -126,14 +131,14 @@ namespace minimc {
 
         update_rectangle((1 - width_percent) / 2.0f + (width_percent / 9.0f * 0.99f) * static_cast<float>(slot),
                          width_selected, down_percent_bound, height_percent / hotbar_selection_aspect_ratio, 2,
-                         hotbar_id_ * 6);
+                         hotbar_id_ * 6, -1);
     }
 
     void Screen::add_crosshair(int window_width, int window_height, float last_x, float last_y) {
 
         crosshair_id_ = size_;
 
-        add_rectangle(0, 0, 0, 0, 5, CROSSHAIR);
+        add_rectangle(0, 0, 0, 0, 5, CROSSHAIR, 0);
         update_crosshair(window_width, window_height, last_x, last_y);
     }
 
@@ -157,7 +162,37 @@ namespace minimc {
         const float x_percent = static_cast<float>(x) / window_width_float - width / 2;
         const float y_percent = static_cast<float>(y) / window_height_float - height / 2;
 
-        update_rectangle(x_percent, width, y_percent, height, 5, crosshair_id_ * 6);
+        update_rectangle(x_percent, width, y_percent, height, 5, crosshair_id_ * 6, -1);
+    }
+
+    void Screen::add_hotbar_item_flat_slot(float aspect_ratio, unsigned int slot, Hotbar *hotbar) {
+        // No block on this slot
+        if (hotbar->slots[slot].block == NO_BLOCK) {
+            return;
+        }
+
+        hotbar->slots[slot].screen_indexes[0] = size_;
+
+        add_rectangle(0, 0, 0, 0, 3, HOTBAR_ITEM_FLAT, -1);
+        update_hotbar_item_flat_slot(aspect_ratio, slot, hotbar);
+    }
+
+    void Screen::update_hotbar_item_flat_slot(float aspect_ratio, unsigned int slot, Hotbar *hotbar) {
+        // Aspect ratio of the hotbar texture
+        const float hotbar_aspect_ratio = hotbar->texture->get_width() / hotbar->texture->get_height();
+
+        // Percent of screen size from the bottom
+        const float down_percent_bound = 0.01f;
+        // Percent of screen size from the width
+        const float width_percent = 0.35f;
+        // The rest is calculated to respect the aspect ratio of the hotbar
+        const float height_percent = width_percent / hotbar_aspect_ratio * aspect_ratio;
+        const float width_selected = width_percent / 9.0f * 1.1f;
+
+        update_rectangle((1 - width_percent) / 2.0f + (width_percent / 9.0f * 0.99f) * static_cast<float>(slot) +
+                                 width_selected * 0.1,
+                         width_selected * 0.8, down_percent_bound + height_percent * 0.1, height_percent * 0.8, 3,
+                         hotbar->slots[slot].screen_indexes[0] * 6, hotbar->slots[slot].texture_indexes[0]);
     }
 
     void Screen::reset() {
