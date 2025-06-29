@@ -202,7 +202,7 @@ namespace minimc {
         index_map_[size_] = ScreenInfo(SCREEN, -1, NO_FACE);
 
         // add_face({-1, 1, 0}, {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, SCREEN);
-        add_rectangle(0, 1, 0, 1, 0, SCREEN, -1);
+        add_rectangle(0, 1, 0, 1, screen_layer, SCREEN, -1);
     }
 
     // HOTBAR
@@ -217,7 +217,7 @@ namespace minimc {
         const float height_percent = width_percent_of_hotbar / hotbar_aspect_ratio * aspect_ratio_;
 
         add_rectangle((1 - width_percent_of_hotbar) / 2, width_percent_of_hotbar, down_percent_bound_of_hotbar,
-                      height_percent, 1, HOTBAR, -1);
+                      height_percent, hotbar_layer, HOTBAR, -1);
     }
 
     // HOTBAR SELECTION
@@ -226,7 +226,7 @@ namespace minimc {
         hotbar_id_ = size_;
         index_map_[size_] = ScreenInfo(HOTBAR_SELECTION, -1, NO_FACE);
 
-        add_rectangle(0, 0, 0, 0, 2, HOTBAR_SELECTION, 0);
+        add_rectangle(0, 0, 0, 0, hotbar_selection_layer, HOTBAR_SELECTION, 0);
         update_hotbar_selection_slot(slot);
     }
 
@@ -241,7 +241,8 @@ namespace minimc {
 
         update_rectangle((1 - width_percent_of_hotbar) / 2.0f +
                                  (width_percent_of_hotbar / 9.0f * 0.99f) * static_cast<float>(slot),
-                         width_selected, down_percent_bound_of_hotbar, height_percent, 2, hotbar_id_ * 6, -1);
+                         width_selected, down_percent_bound_of_hotbar, height_percent, hotbar_selection_layer,
+                         hotbar_id_ * 6, -1);
     }
 
     // HOTBAR ITEM
@@ -314,7 +315,7 @@ namespace minimc {
         hotbar_->slots[slot].screen_indexes[0] = size_;
         index_map_[size_] = ScreenInfo(HOTBAR_FLAT_ITEM, slot, FRONT);
 
-        add_rectangle(0, 0, 0, 0, 3, HOTBAR_FLAT_ITEM, -1, true);
+        add_rectangle(0, 0, 0, 0, hotbar_item_layer, HOTBAR_FLAT_ITEM, -1, true);
         update_hotbar_item_flat_slot(slot);
     }
 
@@ -332,8 +333,8 @@ namespace minimc {
 
         update_rectangle(left_percent_bound, width_selected * item_percent_of_hotbar_slot,
                          down_percent_bound_of_hotbar + height_percent * border_length_percent_of_slot,
-                         height_percent * item_percent_of_hotbar_slot, 3, hotbar_->slots[slot].screen_indexes[0] * 6,
-                         hotbar_->slots[slot].texture_indexes[0], true);
+                         height_percent * item_percent_of_hotbar_slot, hotbar_item_layer,
+                         hotbar_->slots[slot].screen_indexes[0] * 6, hotbar_->slots[slot].texture_indexes[0], true);
     }
 
     // HOTBAR CUBE ITEM
@@ -356,11 +357,10 @@ namespace minimc {
                 (1 - width_percent_of_hotbar) / 2.0f + width_selected * (static_cast<float>(slot) + 0.5f);
         const float down_percent_bound = down_percent_bound_of_hotbar + height_percent * 0.5f;
 
-        const float edge_size = width_selected * item_percent_of_hotbar_slot * 1.5f;
+        const float edge_size = width_selected * item_percent_of_hotbar_slot * 1.6f;
 
-        static int layer = 36;
-
-        add_cube_item(math::Vector3({left_percent_bound, down_percent_bound, layer * layer_incr_}), edge_size, slot);
+        add_cube_item(math::Vector3({left_percent_bound, down_percent_bound, hotbar_item_layer * layer_incr_}),
+                      edge_size, slot);
     }
 
     void Screen::update_hotbar_item_cube_slot(unsigned int slot) {
@@ -405,7 +405,7 @@ namespace minimc {
         const float x_percent = static_cast<float>(x) / window_width_float - width / 2;
         const float y_percent = static_cast<float>(y) / window_height_float - height / 2;
 
-        update_rectangle(x_percent, width, y_percent, height, 5, crosshair_id_ * 6, -1);
+        update_rectangle(x_percent, width, y_percent, height, crosshair_layer, crosshair_id_ * 6, -1);
     }
 
     void Screen::update_ratio(const float aspect_ratio) { aspect_ratio_ = aspect_ratio; }

@@ -90,8 +90,15 @@ namespace minimc {
         int crosshair_id_;
 
         // Const values
-        const float item_percent_of_hotbar_slot = 0.90f;
-        const float layer_incr_ = -0.001f;
+
+        const int screen_layer = 0;
+        const int hotbar_layer = 1;
+        const int hotbar_selection_layer = 2;
+        const int hotbar_item_layer = 3;
+        const int crosshair_layer = 5;
+
+        const float item_percent_of_hotbar_slot = 0.80f;
+        const float layer_incr_ = -0.085f;
 
         const float down_percent_bound_of_hotbar = 0.01f;
         const float width_percent_of_hotbar = 0.35f;
