@@ -38,12 +38,12 @@ namespace minimc {
         void scroll_callback(GLFWwindow *window, double xoffset, double yoffset);
         void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods);
 
-        void process_constant_input(GLFWwindow *window);
+        void process_constant_movement_input(GLFWwindow *window, Camera *camera);
         void update_fbo_window_size() const;
 
         void update_selected_block_face(const float block_face[4]);
-        void update_view() const;
-        void update_projection();
+        void update_view(Camera *camera) const;
+        void update_projection(Camera *camera);
         void update_animation();
 
         void update_hotbar_selected_slot(unsigned int hotbar_slot);
@@ -103,7 +103,7 @@ namespace minimc {
         std::unique_ptr<Hotbar> hotbar_;
 
         Mouse mouse_;
-        std::unique_ptr<Camera> camera_;
+        std::unique_ptr<Camera> render_camera_;
         std::unique_ptr<Camera> screen_camera_;
 
         GLuint render_vao_, render_vbo_;

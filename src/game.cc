@@ -4,7 +4,6 @@
 #include <cmath>
 #include <functional>
 #include <memory>
-#include <numbers>
 
 #include "camera.hh"
 #include "program.hh"
@@ -77,13 +76,15 @@ namespace minimc {
         glViewport(0, 0, width, height);
 
         update_fbo_window_size();
-        update_projection();
+        update_projection(render_camera_.get());
+        // update_projection(screen_camera_.get());
 
         // Update the size of the UI
         reset_screen_ui();
 
         update_screen_vao();
 
+        glfwSwapBuffers(window_);
         glfwPostEmptyEvent();
     }
 
@@ -122,25 +123,26 @@ namespace minimc {
         x_offset *= sensitivity;
         y_offset *= sensitivity;
 
-        camera_->yaw += x_offset;
-        camera_->pitch += y_offset;
+        render_camera_->yaw += x_offset;
+        render_camera_->pitch += y_offset;
 
         // Head rotation is limited : from ground to sky
-        camera_->pitch = std::clamp(camera_->pitch, -89.9f, 89.9f);
+        render_camera_->pitch = std::clamp(render_camera_->pitch, -89.9f, 89.9f);
 
         // Convert yaw/pitch to a direction vector
-        const float rad_yaw = math::to_rad(camera_->yaw);
-        const float rad_pitch = math::to_rad(camera_->pitch);
+        const float rad_yaw = math::to_rad(render_camera_->yaw);
+        const float rad_pitch = math::to_rad(render_camera_->pitch);
 
         const math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
                                       std::sin(rad_yaw) * std::cos(rad_pitch)};
 
-        camera_->looking_direction = direction.normalize();
-        camera_->forward =
-                math::Vector3{camera_->looking_direction[0], 0.0f, camera_->looking_direction[2]}.normalize();
-        camera_->right = camera_->forward.cross_product(camera_->up).normalize();
+        render_camera_->looking_direction = direction.normalize();
+        render_camera_->forward =
+                math::Vector3{render_camera_->looking_direction[0], 0.0f, render_camera_->looking_direction[2]}
+                        .normalize();
+        render_camera_->right = render_camera_->forward.cross_product(render_camera_->up).normalize();
 
-        update_view();
+        update_view(render_camera_.get());
     }
 
     void Game::mouse_button_callback(GLFWwindow *window, const int button, int action, int mods) {
@@ -305,36 +307,38 @@ namespace minimc {
 
     // end of callbacks
 
-    void Game::process_constant_input(GLFWwindow *window) {
+    void Game::process_constant_movement_input(GLFWwindow *window, Camera *camera) {
         static constexpr float speed = 0.05f;
 
         math::Vector3 total_movement = {0.0f, 0.0f, 0.0f};
 
         // Front and back movement (along camera's forward direction)
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-            total_movement += camera_->forward * speed;
+            total_movement += camera->forward * speed;
         } else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-            total_movement += camera_->forward * -speed;
+            total_movement += camera->forward * -speed;
         }
 
         // Left and right movement (along camera's right direction)
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-            total_movement += camera_->right * speed;
+            total_movement += camera->right * speed;
         } else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-            total_movement += camera_->right * -speed;
+            total_movement += camera->right * -speed;
         }
 
         // Up and down movement (world Y-axis, or use camera's up vector)
         if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
-            total_movement += camera_->up * speed;
+            total_movement += camera->up * speed;
         } else if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
-            total_movement += camera_->up * -speed;
+            total_movement += camera->up * -speed;
         }
 
-        camera_->origin += total_movement;
+        camera->origin += total_movement;
     }
 
     void Game::update_selected_block_face(const float block_face[4]) {
+        render_program_->use();
+
         selected_block_face_[0] = block_face[0];
         selected_block_face_[1] = block_face[1];
         selected_block_face_[2] = block_face[2];
@@ -344,6 +348,8 @@ namespace minimc {
     }
 
     void Game::update_fbo_window_size() const {
+        render_program_->use();
+
         // Render texture attachment
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width_, window_height_, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
@@ -354,53 +360,84 @@ namespace minimc {
         screen_program_->use();
         glUniform1i(uniform_locations_.at("window_height"), window_height_);
         glUniform1i(uniform_locations_.at("window_width"), window_width_);
-        render_program_->use();
-
-        glfwSwapBuffers(window_);
     }
 
-    void Game::update_view() const {
-        const math::Matrix4 look_at = math::look_at(camera_->looking_direction, camera_->up);
-        const math::Matrix4 position_translation = math::translation(-camera_->origin);
+    void Game::update_view(Camera *camera) const {
+        const math::Matrix4 look_at = math::look_at(camera->looking_direction, camera->up);
+        const math::Matrix4 position_translation = translation(-camera->origin);
         const math::Matrix4 model_view = position_translation * look_at;
 
         const GLfloat *model_view_ptr = model_view.to_array();
-        // Send to render shader -> model_projection_matrix
-        glUniformMatrix4fv(uniform_locations_.at("model_projection_matrix"), 1, GL_FALSE, model_view_ptr);
+
+        if (camera == render_camera_.get()) {
+            render_program_->use();
+
+            // Send to render shader -> model_projection_matrix
+            glUniformMatrix4fv(uniform_locations_.at("model_projection_matrix"), 1, GL_FALSE, model_view_ptr);
+        } else if (camera == screen_camera_.get()) {
+            screen_program_->use();
+
+            // Send to screen shader -> screen_model_projection_matrix
+            glUniformMatrix4fv(uniform_locations_.at("screen_model_projection_matrix"), 1, GL_FALSE, model_view_ptr);
+        }
     }
 
-    void Game::update_projection() {
-        // -1.0f 1.0f is for square ratio
-        float left = -1.0f, right = 1.0f;
-        float bottom = -1.0f, top = 1.0f;
-        float near = 1.0f, far = 100.0f;
+    void Game::update_projection(Camera *camera) {
+        if (camera == render_camera_.get()) {
+            render_program_->use();
 
-        // For different aspect ratios adapt the perspective to always perceive cubes
-        if (aspect_ratio_ > 1.0f) {
-            bottom = bottom / aspect_ratio_;
-            top = top / aspect_ratio_;
-        } else if (aspect_ratio_ < 1.0f) {
-            left = left * aspect_ratio_;
-            right = right * aspect_ratio_;
+            // -1.0f 1.0f is for square ratio
+            float left = -1.0f, right = 1.0f;
+            float bottom = -1.0f, top = 1.0f;
+            float near = 1.0f, far = 100.0f;
+
+            // For different aspect ratios adapt the perspective to always perceive cubes
+            if (aspect_ratio_ > 1.0f) {
+                bottom = bottom / aspect_ratio_;
+                top = top / aspect_ratio_;
+            } else if (aspect_ratio_ < 1.0f) {
+                left = left * aspect_ratio_;
+                right = right * aspect_ratio_;
+            }
+
+            const math::Matrix4 proj = math::frustum(left, right, bottom, top, near, far);
+            const GLfloat *proj_ptr = proj.to_array();
+
+            // Send to render shader -> projection_matrix
+            glUniformMatrix4fv(uniform_locations_.at("projection_matrix"), 1, GL_FALSE, proj_ptr);
+
+        } else if (camera == screen_camera_.get()) {
+            screen_program_->use();
+
+            float left = -0.5f, right = 0.5f;
+            float bottom = -0.5f, top = 0.5f;
+            float near = 0.0f, far = 10.0f;
+
+            // For different aspect ratios adapt the perspective to always perceive cubes
+            // if (aspect_ratio_ > 1.0f) {
+            //     bottom = bottom / aspect_ratio_;
+            //     top = top / aspect_ratio_;
+            // } else if (aspect_ratio_ < 1.0f) {
+            //     left = left * aspect_ratio_;
+            //     right = right * aspect_ratio_;
+            // }
+
+            const math::Matrix4 proj = math::ortho(left, right, bottom, top, near, far);
+            const GLfloat *proj_ptr = proj.to_array();
+
+            // Send to screen shader -> screen_projection_matrix
+            glUniformMatrix4fv(uniform_locations_.at("screen_projection_matrix"), 1, GL_FALSE, proj_ptr);
         }
-
-        const math::Matrix4 proj = math::frustum(left, right, bottom, top, near, far);
-        const GLfloat *proj_ptr = proj.to_array();
-
-        // Send to shader -> projection_matrix
-        glUniformMatrix4fv(uniform_locations_.at("projection_matrix"), 1, GL_FALSE, proj_ptr);
     }
 
     void Game::update_animation() {}
 
     void Game::update_hotbar_selected_slot(const unsigned int hotbar_slot) {
-        screen_program_->use();
         selected_hotbar_slot_ = hotbar_slot;
         screen_->update_hotbar_selection_slot(aspect_ratio_, selected_hotbar_slot_);
 
         screen_vertices_ = screen_->get_vector();
         update_screen_vao();
-        render_program_->use();
     }
 
     void Game::update_hotbar_item_slot(unsigned int hotbar_slot, BlockType block, ItemType item, int number) {
@@ -456,10 +493,8 @@ namespace minimc {
             }
         }
 
-        screen_program_->use();
         screen_vertices_ = screen_->get_vector();
         update_screen_vao();
-        render_program_->use();
     }
 
     GLFWwindow *Game::init_glfw() {
@@ -537,8 +572,8 @@ namespace minimc {
 
     void Game::init_uniform_locations() {
         // Render program uniforms
-        static std::vector<std::string> render_program_uniforms = {"selected_block_face", "model_projection_matrix",
-                                                                   "projection_matrix", "block_texture",
+        static std::vector<std::string> render_program_uniforms = {"selected_block_face", "projection_matrix",
+                                                                   "model_projection_matrix", "block_texture",
                                                                    "selected_block_texture"};
         for (const std::string &uniform_name: render_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(render_program_->get_id(), uniform_name.c_str());
@@ -552,6 +587,7 @@ namespace minimc {
                                                                    "hotbar_selection_texture",
                                                                    "crosshair_texture",
                                                                    "item_block_texture",
+                                                                   "screen_projection_matrix",
                                                                    "screen_model_projection_matrix"};
         for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
@@ -565,9 +601,12 @@ namespace minimc {
         texture_manager_ = TextureManager::make_unique("textures/ui/");
 
         bind_render_program_textures("selection");
+        bind_screen_program_textures();
     }
 
     void Game::init_fbo() {
+        render_program_->use();
+
         glGenFramebuffers(1, &fbo_);
         glBindFramebuffer(GL_FRAMEBUFFER, fbo_);
 
@@ -609,6 +648,8 @@ namespace minimc {
     }
 
     void Game::init_render_vao() {
+        render_program_->use();
+
         glGenVertexArrays(1, &render_vao_);
         glBindVertexArray(render_vao_);
 
@@ -643,6 +684,8 @@ namespace minimc {
     }
 
     void Game::init_screen_vao() {
+        screen_program_->use();
+
         glGenVertexArrays(1, &screen_vao_);
         glBindVertexArray(screen_vao_);
 
@@ -672,25 +715,11 @@ namespace minimc {
         glBindVertexArray(0); // optional: unbind
     }
 
-    void Game::init_screen_view() {
-
-        const math::Matrix4 proj = math::ortho(-0.5, 0.5, -0.5, 0.5, 0.0f, 10.0f);
-        const math::Matrix4 look_at = math::look_at(screen_camera_->looking_direction, screen_camera_->up);
-        const math::Matrix4 position_translation = translation(-screen_camera_->origin);
-        const math::Matrix4 final_proj = (position_translation * look_at) * proj;
-
-        // const math::Matrix4 model_view = (proj * (position_translation * look_at));
-        // const GLfloat *proj_ptr = model_view.to_array();
-
-        // auto proj = math::Matrix4{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
-
-        auto proj_ptr = final_proj.to_array();
-
-        // Send once to screen shader
-        glUniformMatrix4fv(uniform_locations_.at("screen_model_projection_matrix"), 1, GL_FALSE, proj_ptr);
-    }
+    void Game::init_screen_view() {}
 
     void Game::update_render_vao() const {
+        render_program_->use();
+
         glBindVertexArray(render_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
         glBufferData(GL_ARRAY_BUFFER, render_vertices_.size() * sizeof(Vertex), render_vertices_.data(),
@@ -700,6 +729,8 @@ namespace minimc {
     }
 
     void Game::update_screen_vao() const {
+        screen_program_->use();
+
         glBindVertexArray(screen_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, screen_vbo_);
         glBufferData(GL_ARRAY_BUFFER, screen_vertices_.size() * sizeof(ScreenVertex), screen_vertices_.data(),
@@ -709,6 +740,8 @@ namespace minimc {
     }
 
     void Game::bind_render_program_textures(const std::string &texture_name) const {
+        render_program_->use();
+
         // Rebind textures to correct units
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D_ARRAY, block_texture_array_->get_texture_array_id());
@@ -720,6 +753,8 @@ namespace minimc {
     }
 
     void Game::bind_screen_program_textures() const {
+        screen_program_->use();
+
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
         glUniform1i(uniform_locations_.at("screen_texture"), 0);
@@ -775,8 +810,6 @@ namespace minimc {
 
         // Initialization of programs
         init_programs();
-        // Activation of the render program first
-        render_program_->use();
 
         // Initialization of the locations of the shader uniforms once
         init_uniform_locations();
@@ -797,7 +830,8 @@ namespace minimc {
         render_vertices_ = cubes_->get_vector();
 
         // Initialize the cameras
-        camera_ = Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+        render_camera_ =
+                Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
 
         screen_camera_ =
                 Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
@@ -814,12 +848,10 @@ namespace minimc {
         init_screen_vao();
 
         // Update the view and projection uniform matrix
-        update_view();
-        update_projection();
-
-        screen_program_->use();
-        init_screen_view();
-        render_program_->use();
+        update_view(render_camera_.get());
+        update_view(screen_camera_.get());
+        update_projection(render_camera_.get());
+        update_projection(screen_camera_.get());
     }
 
     std::unique_ptr<Game> Game::make_unique() { return std::make_unique<Game>(); }
@@ -833,11 +865,9 @@ namespace minimc {
                 continue;
             }
 
-            process_constant_input(window_);
+            process_constant_movement_input(window_, render_camera_.get());
 
-            render_program_->use();
-
-            update_view();
+            update_view(render_camera_.get());
             update_animation();
 
             glEnable(GL_CULL_FACE);

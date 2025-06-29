@@ -62,7 +62,7 @@ namespace minimc {
         float height_begin = down_percent_bound * 2 - 1;
         float height_end = (down_percent_bound + height_percent) * 2 - 1;
 
-        const float layer_weight = layer * -0.01f;
+        const float layer_weight = layer * layer_incr_;
 
         if (!reverse) {
             add_face({width_begin, height_end, layer_weight}, {width_begin, height_begin, layer_weight},
@@ -79,11 +79,11 @@ namespace minimc {
     void Screen::add_cube_item(const math::Vector3 &position, const float edge_size, int slot) {
         const float l = edge_size;
         // +x is right
-        const float x = position[0];
+        const float x = position[0] - l / 2.0f;
         // +y is up
-        const float y = position[1];
+        const float y = position[1] - l / 2.0f;
         // -z is front
-        const float z = position[2];
+        const float z = position[2] - l / 2.0f;
 
         // Clock-wise order for triangle vertices for backface-culling
 
@@ -144,7 +144,7 @@ namespace minimc {
         float height_begin = down_percent_bound * 2 - 1;
         float height_end = (down_percent_bound + height_percent) * 2 - 1;
 
-        const float layer_weight = layer * -0.01f;
+        const float layer_weight = layer * layer_incr_;
 
         if (!reverse) {
             update_face({width_begin, height_end, layer_weight}, {width_begin, height_begin, layer_weight},
@@ -366,9 +366,13 @@ namespace minimc {
                                          (width_percent / 9.0f * 0.99f) * static_cast<float>(slot) +
                                          width_selected * border_length_percent_of_slot;
 
-        add_cube_item(math::Vector3({left_percent_bound,
-                                     down_percent_bound + height_percent * border_length_percent_of_slot, 0}),
-                      width_selected, slot);
+        static float hotbar_item_layer = 6;
+
+        add_cube_item(
+                math::Vector3({left_percent_bound * 2 - 1,
+                               (down_percent_bound + height_percent * 1.5f * border_length_percent_of_slot) * 2 - 1,
+                               hotbar_item_layer * layer_incr_}),
+                width_selected, slot);
     }
 
     void Screen::update_hotbar_item_cube_slot(float aspect_ratio, unsigned int slot) {
