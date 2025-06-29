@@ -86,7 +86,9 @@ namespace minimc {
         int hotbar_id_;
         int crosshair_id_;
 
-        float layer_incr_ = -0.01f;
+        // Constants
+        float length_percent_of_hotbar_ = 0.60f;
+        float layer_incr_ = -0.001f;
 
         Hotbar *hotbar_;
     };

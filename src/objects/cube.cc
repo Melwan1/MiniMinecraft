@@ -7,9 +7,11 @@ namespace minimc {
 
     const std::vector<Vertex> &Cube::get_vector() const { return vector_; }
 
-    Cube::Cube(const texture_id_map &map) : look_up_texture_ids_(map) {}
+    Cube::Cube(TextureArray *texture_array) : texture_array_(texture_array) {}
 
-    std::unique_ptr<Cube> Cube::make_unique(const texture_id_map &map) { return std::make_unique<Cube>(map); }
+    std::unique_ptr<Cube> Cube::make_unique(TextureArray *texture_array) {
+        return std::make_unique<Cube>(texture_array);
+    }
 
     void Cube::add_point(const float x, const float y, const float z, const float u, const float v,
                          const int texture_index, const FaceType face_type) {
@@ -20,9 +22,9 @@ namespace minimc {
                         const BlockType cube_type, const FaceType initial_face_type) {
 
         FaceType face_type = initial_face_type;
-        if (!look_up_texture_ids_[cube_type].contains(face_type)) {
+        if (!texture_array_->get_block_texture_id_map()[cube_type].contains(face_type)) {
             if (face_type == FRONT || face_type == BACK || face_type == LEFT || face_type == RIGHT) {
-                if (look_up_texture_ids_[cube_type].contains(SIDE)) {
+                if (texture_array_->get_block_texture_id_map()[cube_type].contains(SIDE)) {
                     face_type = SIDE;
                 } else {
                     face_type = ALL;
@@ -31,7 +33,7 @@ namespace minimc {
                 face_type = ALL;
             }
         }
-        const int texture_index = look_up_texture_ids_[cube_type][face_type];
+        const int texture_index = texture_array_->get_block_texture_id_map()[cube_type][face_type];
 
         // Upper-left triangle |/
         add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_index, initial_face_type);

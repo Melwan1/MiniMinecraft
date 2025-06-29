@@ -7,6 +7,7 @@
 #include <sstream>
 #include <string>
 
+#include "lookup_texture_map.hh"
 #include "objects/cube.hh"
 
 namespace minimc {
@@ -86,17 +87,21 @@ namespace minimc {
 
                 // std::cout << texture_name << std::endl;
 
-                for (const auto &[cube_type, face_types]: look_up_texture_paths[texture_name]) {
-                    for (const auto &face_type: face_types) {
+                if (look_up_block_texture_paths.contains(texture_name)) {
+                    for (const auto &[cube_type, face_types]: look_up_block_texture_paths[texture_name]) {
+                        for (const auto &face_type: face_types) {
 
-                        if (!texture_id_map_.contains(cube_type)) {
-                            texture_id_map_[cube_type] = {};
+                            if (!block_texture_id_map_.contains(cube_type)) {
+                                block_texture_id_map_[cube_type] = {};
+                            }
+                            if (!block_texture_id_map_[cube_type].contains(face_type)) {
+                                block_texture_id_map_[cube_type][face_type] = {};
+                            }
+                            block_texture_id_map_[cube_type][face_type] = texture_index;
                         }
-                        if (!texture_id_map_[cube_type].contains(face_type)) {
-                            texture_id_map_[cube_type][face_type] = {};
-                        }
-                        texture_id_map_[cube_type][face_type] = texture_index;
                     }
+                } else if (look_up_item_texture_paths.contains(texture_name)) {
+                    item_texture_id_map_[look_up_item_texture_paths[texture_name]] = texture_index;
                 }
             }
         }
@@ -109,7 +114,8 @@ namespace minimc {
         return std::make_unique<TextureArray>(width, height);
     }
 
-    TextureArray::texture_id_map TextureArray::get_texture_id_map() const { return texture_id_map_; }
+    block_texture_id_map TextureArray::get_block_texture_id_map() const { return block_texture_id_map_; }
+    item_texture_id_map TextureArray::get_item_texture_id_map() const { return item_texture_id_map_; }
 
     int TextureArray::get_width() const { return width_; }
 

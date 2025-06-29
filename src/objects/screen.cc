@@ -79,9 +79,9 @@ namespace minimc {
     void Screen::add_cube_item(const math::Vector3 &position, const float edge_size, int slot) {
         const float l = edge_size;
         // +x is right
-        const float x = position[0] - l / 2.0f;
+        const float x = position[0] + l / 2.0f;
         // +y is up
-        const float y = position[1] - l / 2.0f;
+        const float y = position[1] + l / 2.0f;
         // -z is front
         const float z = position[2] - l / 2.0f;
 
@@ -253,10 +253,10 @@ namespace minimc {
             return;
         }
 
-        if (hotbar_->slots[slot].is_block) {
-            return add_hotbar_item_cube_slot(aspect_ratio, slot);
+        if (hotbar_->slots[slot].flat_texture) {
+            return add_hotbar_item_flat_slot(aspect_ratio, slot);
         }
-        return add_hotbar_item_flat_slot(aspect_ratio, slot);
+        return add_hotbar_item_cube_slot(aspect_ratio, slot);
     }
 
     void Screen::update_hotbar_item_slot(float aspect_ratio, unsigned int slot) {
@@ -264,14 +264,14 @@ namespace minimc {
             return;
         }
 
-        if (hotbar_->slots[slot].is_block) {
-            return update_hotbar_item_cube_slot(aspect_ratio, slot);
+        if (hotbar_->slots[slot].flat_texture) {
+            return update_hotbar_item_flat_slot(aspect_ratio, slot);
         }
-        return update_hotbar_item_flat_slot(aspect_ratio, slot);
+        return update_hotbar_item_cube_slot(aspect_ratio, slot);
     }
 
     void Screen::delete_hotbar_item_slot(unsigned int hotbar_slot) {
-        const int number_of_faces_to_delete = (hotbar_->slots[hotbar_slot].is_block ? 6 : 1);
+        const int number_of_faces_to_delete = (hotbar_->slots[hotbar_slot].flat_texture ? 1 : 6);
 
         std::vector<int> last_indexes;
         for (int i = 0; i < number_of_faces_to_delete; i++) {
@@ -301,7 +301,6 @@ namespace minimc {
         // Reset values
         hotbar_->slots[hotbar_slot].block = NO_BLOCK;
         hotbar_->slots[hotbar_slot].item = NO_ITEM;
-        hotbar_->slots[hotbar_slot].is_block = false;
         hotbar_->slots[hotbar_slot].number = 0;
     }
 
@@ -351,8 +350,7 @@ namespace minimc {
         // Aspect ratio of the hotbar texture
         const float hotbar_aspect_ratio = hotbar_->hotbar_texture->get_width() / hotbar_->hotbar_texture->get_height();
 
-        constexpr float length_percent_of_slot = 0.60f;
-        constexpr float border_length_percent_of_slot = (1 - length_percent_of_slot) / 2;
+        const float border_length_percent_of_slot = (1 - length_percent_of_hotbar_) / 2.0f;
 
         // Percent of screen size from the bottom
         const float down_percent_bound = 0.01f;
@@ -366,7 +364,7 @@ namespace minimc {
                                          (width_percent / 9.0f * 0.99f) * static_cast<float>(slot) +
                                          width_selected * border_length_percent_of_slot;
 
-        static float hotbar_item_layer = 6;
+        static float hotbar_item_layer = 4;
 
         add_cube_item(
                 math::Vector3({left_percent_bound * 2 - 1,
@@ -377,7 +375,16 @@ namespace minimc {
 
     void Screen::update_hotbar_item_cube_slot(float aspect_ratio, unsigned int slot) {
         (void) aspect_ratio;
-        (void) slot;
+
+        static int vertices_per_face = 6;
+
+        // Only update the item texture indexes in the vector
+        for (int face_type = 0; face_type < 6; face_type++) {
+            for (int i = 0; i < vertices_per_face; i++) {
+                vector_[hotbar_->slots[slot].screen_indexes[face_type] * 6 + i].item_texture_index =
+                        hotbar_->slots[slot].texture_indexes[face_type];
+            }
+        }
     }
 
     // CROSSHAIR

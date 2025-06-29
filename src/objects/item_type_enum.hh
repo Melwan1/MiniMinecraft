@@ -6,6 +6,7 @@ namespace minimc {
         NO_ITEM = -1,
 
         APPLE,
+        GOLDEN_APPLE,
     };
 
 }

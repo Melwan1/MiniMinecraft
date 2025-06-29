@@ -52,7 +52,7 @@ namespace minimc {
         void update_render_vao() const;
         void update_screen_vao() const;
 
-        void bind_render_program_textures(const std::string &texture_name) const;
+        void bind_render_program_textures(const std::string &selected_block_texture_name) const;
         void bind_screen_program_textures() const;
 
         void reset_screen_ui();

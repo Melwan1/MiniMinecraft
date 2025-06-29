@@ -1,13 +1,11 @@
 #pragma once
 
-
-#include <array>
 #include <filesystem>
 #include <map>
 #include <memory>
-#include <objects/block_type_enum.hh>
-#include <objects/face_type_enum.hh>
 #include <vector>
+
+#include "lookup_texture_map.hh"
 
 namespace fs = std::filesystem;
 
@@ -16,8 +14,6 @@ namespace minimc {
     class TextureArray {
 
     public:
-        using texture_id_map = std::map<BlockType, std::map<FaceType, int>>;
-
         TextureArray(int width, int height);
         static std::unique_ptr<TextureArray> make_unique(int width, int height);
 
@@ -30,7 +26,8 @@ namespace minimc {
         int add_texture(const fs::path &texture_ppm_path);
         int load();
         int load_directory(const std::string &texture_folder_path);
-        texture_id_map get_texture_id_map() const;
+        block_texture_id_map get_block_texture_id_map() const;
+        item_texture_id_map get_item_texture_id_map() const;
 
         std::vector<float> &get_pixels();
 
@@ -43,7 +40,8 @@ namespace minimc {
 
         int texture_number_ = 0;
         int texture_array_id_;
-        texture_id_map texture_id_map_;
+        block_texture_id_map block_texture_id_map_;
+        item_texture_id_map item_texture_id_map_;
 
         std::vector<float> pixels_;
     };

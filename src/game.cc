@@ -91,6 +91,10 @@ namespace minimc {
     void Game::mouse_cursor_callback(GLFWwindow *window, const double x, const double y) {
         (void) window;
 
+        if (!mouse_.focused) {
+            return;
+        }
+
         // std::cout << "Cursor callback: " << x << ", " << y << std::endl;
 
         constexpr float sensitivity = 0.1f;
@@ -441,56 +445,58 @@ namespace minimc {
     }
 
     void Game::update_hotbar_item_slot(unsigned int hotbar_slot, BlockType block, ItemType item, int number) {
-        const bool empty_slot = hotbar_->slots[hotbar_slot].number == 0;
+        bool empty_slot = hotbar_->slots[hotbar_slot].number == 0;
+        const bool is_block = block != NO_BLOCK;
         const bool flat_texture = item != NO_ITEM;
-        const bool item_changed = (block != NO_BLOCK ? hotbar_->slots[hotbar_slot].block != block
+        bool item_changed = (block != NO_BLOCK ? hotbar_->slots[hotbar_slot].block != block
                                                      : hotbar_->slots[hotbar_slot].item != item);
 
-        // Used to put the front face texture of a block for the flat item
-        // for (auto face_type: {FRONT, SIDE, ALL}) {
-        //     if (block_texture_array_->get_texture_id_map().at(block_item).contains(face_type)) {
-        //         hotbar_->slots[hotbar_slot].texture_indexes[0] =
-        //                 block_texture_array_->get_texture_id_map().at(block_item).at(face_type);
-        //
-        //         break;
-        //     }
-        // }
-
-        // Changing the textures if the block changed at this slot
-        if (item_changed && block != NO_BLOCK && item != NO_ITEM) {
-            for (int basic_face_type = 0; basic_face_type < (item == NO_ITEM ? 6 : 1); ++basic_face_type) {
-                FaceType alternative_face_type;
-                if (basic_face_type < 4) {
-                    alternative_face_type = SIDE;
-                } else {
-                    alternative_face_type = SWITCH;
-                }
-                for (auto map_face_type: {static_cast<FaceType>(basic_face_type), alternative_face_type, ALL}) {
-                    if (block_texture_array_->get_texture_id_map().at(block).contains(map_face_type)) {
-                        hotbar_->slots[hotbar_slot].texture_indexes[basic_face_type] =
-                                block_texture_array_->get_texture_id_map().at(block).at(map_face_type);
-                        break;
-                    }
-                }
+        // Deleting the slot texture
+        if (!empty_slot) {
+            if (number == 0 || hotbar_->slots[hotbar_slot].flat_texture != flat_texture) {
+                screen_->delete_hotbar_item_slot(hotbar_slot);
+                item_changed = true;
+                empty_slot = true;
             }
         }
 
-        // Deleting the slot texture
-        if (number == 0 && !empty_slot) {
-            screen_->delete_hotbar_item_slot(hotbar_slot);
-        } else {
-            // Update of the Hotbar class with the new information
-            hotbar_->slots[hotbar_slot].number = number;
-            hotbar_->slots[hotbar_slot].block = block;
-            hotbar_->slots[hotbar_slot].item = item;
-            hotbar_->slots[hotbar_slot].is_block = !flat_texture;
-
-            // Adding the slot texture or updating the already existing one
-            if (empty_slot) {
-                screen_->add_hotbar_item_slot(aspect_ratio_, hotbar_slot);
+        // Changing the textures if the block changed at this slot
+        if (item_changed && number != 0) {
+            if (is_block) {
+                for (int basic_face_type = 0; basic_face_type < (flat_texture ? 1 : 6); ++basic_face_type) {
+                    FaceType alternative_face_type;
+                    if (basic_face_type < 4) {
+                        alternative_face_type = SIDE;
+                    } else {
+                        alternative_face_type = SWITCH;
+                    }
+                    for (auto map_face_type: {static_cast<FaceType>(basic_face_type), alternative_face_type, ALL}) {
+                        if (block_texture_array_->get_block_texture_id_map().at(block).contains(map_face_type)) {
+                            hotbar_->slots[hotbar_slot].texture_indexes[basic_face_type] =
+                                    block_texture_array_->get_block_texture_id_map().at(block).at(map_face_type);
+                            break;
+                        }
+                    }
+                }
             } else {
-                screen_->update_hotbar_item_slot(aspect_ratio_, hotbar_slot);
-            }
+                hotbar_->slots[hotbar_slot].texture_indexes[0] = block_texture_array_->get_item_texture_id_map()[item];
+            };
+        }
+
+        // Update of the Hotbar class with the new information
+        hotbar_->slots[hotbar_slot].number = number;
+        hotbar_->slots[hotbar_slot].block = block;
+        hotbar_->slots[hotbar_slot].item = item;
+
+        // Adding the slot texture or updating the already existing one
+        if (empty_slot) {
+            // Adding the new type of item
+            hotbar_->slots[hotbar_slot].flat_texture = flat_texture;
+            screen_->add_hotbar_item_slot(aspect_ratio_, hotbar_slot);
+        } else {
+            // Updating the same type of item
+            screen_->update_hotbar_item_slot(aspect_ratio_, hotbar_slot);
+            hotbar_->slots[hotbar_slot].flat_texture = flat_texture;
         }
 
         screen_vertices_ = screen_->get_vector();
@@ -597,6 +603,7 @@ namespace minimc {
     void Game::init_textures() {
         block_texture_array_ = TextureArray::make_unique(16, 16);
         block_texture_array_->load_directory("textures/blocks/");
+        block_texture_array_->load_directory("textures/items/");
 
         texture_manager_ = TextureManager::make_unique("textures/ui/");
 
@@ -739,7 +746,7 @@ namespace minimc {
         glBindVertexArray(0); // unbind
     }
 
-    void Game::bind_render_program_textures(const std::string &texture_name) const {
+    void Game::bind_render_program_textures(const std::string &selected_block_texture_name) const {
         render_program_->use();
 
         // Rebind textures to correct units
@@ -748,7 +755,7 @@ namespace minimc {
         glUniform1i(uniform_locations_.at("block_texture"), 0);
 
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id(texture_name));
+        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id(selected_block_texture_name));
         glUniform1i(uniform_locations_.at("selected_block_texture"), 1);
     }
 
@@ -821,7 +828,7 @@ namespace minimc {
         init_textures();
 
         // Generate cubes
-        cubes_ = Cube::make_unique(block_texture_array_->get_texture_id_map());
+        cubes_ = Cube::make_unique(block_texture_array_.get());
         cubes_->add_cube_at(math::Vector3{1, 1, 1}, 1.0f, GRASS);
         cubes_->add_cube_at(math::Vector3{-4, -4, -4}, 3.0f, DIRT);
         cubes_->add_cube_at(math::Vector3{2, -3, -1}, 0.5f, MOSS);
@@ -841,6 +848,10 @@ namespace minimc {
 
         // Generate screen UI
         screen_ = Screen::make_unique(hotbar_.get());
+
+        // Give an apple in the inventory
+        update_hotbar_item_slot(7, NO_BLOCK, GOLDEN_APPLE, 1);
+        update_hotbar_item_slot(8, NO_BLOCK, APPLE, 1);
 
         // Initialization of VAO for cubes
         init_render_vao();

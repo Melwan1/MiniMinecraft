@@ -9,15 +9,11 @@
 #include "face_type_enum.hh"
 
 #include "math/vector.hh"
+#include "textures/lookup_texture_map.hh"
+#include "textures/texture_array.hh"
 #include "vertex.hh"
 
 namespace minimc {
-    static std::map<std::string, std::map<BlockType, std::vector<FaceType>>> look_up_texture_paths = {
-            // {"grass_block_top", {{"grass", {"top"}}}},
-            {"grass_block_top_plains", {{GRASS, {TOP}}, {MOSS, {ALL}}}},
-            {"grass_block_side", {{GRASS, {SIDE}}}},
-            {"dirt", {{GRASS, {BOTTOM}}, {DIRT, {ALL}}}},
-            {"stone", {{STONE, {ALL}}}}};
 
     struct CubeInfo {
         float edge_size;
@@ -31,10 +27,9 @@ namespace minimc {
     class Cube {
     public:
         using position_cube_info_map = std::map<float, std::map<float, std::map<float, CubeInfo>>>;
-        using texture_id_map = std::map<BlockType, std::map<FaceType, int>>;
 
-        Cube(const texture_id_map &map);
-        static std::unique_ptr<Cube> make_unique(const texture_id_map &map);
+        Cube(TextureArray *texture_array);
+        static std::unique_ptr<Cube> make_unique(TextureArray *texture_array);
 
         const std::vector<Vertex> &get_vector() const;
 
@@ -58,10 +53,12 @@ namespace minimc {
         std::optional<CubeInfo> get_cube_info(math::Vector3 cube_position) const;
 
     private:
-        position_cube_info_map position_cube_info_map_ = position_cube_info_map();
-        texture_id_map look_up_texture_ids_ = texture_id_map();
+        position_cube_info_map position_cube_info_map_;
+
+        TextureArray *texture_array_;
+
         math::Vector3 position_;
-        std::vector<Vertex> vector_ = std::vector<Vertex>();
+        std::vector<Vertex> vector_;
         int face_size_ = 0;
     };
 

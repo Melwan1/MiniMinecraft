@@ -10,7 +10,7 @@ namespace minimc {
 
     struct HotbarSlot {
         int number = 0;
-        bool is_block = false;
+        bool flat_texture = false;
         BlockType block = NO_BLOCK;
         ItemType item = NO_ITEM;
 
