@@ -65,6 +65,11 @@ namespace minimc {
     void Game::framebuffer_size_callback(GLFWwindow *, int width, int height) {
         std::cout << "Framebuffer size: " << width << " x " << height << "\n";
 
+        // It is useless to update anything if the window is not visible
+        if (width == 0 && height == 0) {
+            return;
+        }
+
         window_width_ = width;
         window_height_ = height;
         aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
