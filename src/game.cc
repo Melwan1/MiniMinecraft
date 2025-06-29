@@ -127,26 +127,8 @@ namespace minimc {
         x_offset *= sensitivity;
         y_offset *= sensitivity;
 
-        render_camera_->yaw += x_offset;
-        render_camera_->pitch += y_offset;
-
-        // Head rotation is limited : from ground to sky
-        render_camera_->pitch = std::clamp(render_camera_->pitch, -89.9f, 89.9f);
-
-        // Convert yaw/pitch to a direction vector
-        const float rad_yaw = math::to_rad(render_camera_->yaw);
-        const float rad_pitch = math::to_rad(render_camera_->pitch);
-
-        const math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
-                                      std::sin(rad_yaw) * std::cos(rad_pitch)};
-
-        render_camera_->looking_direction = direction.normalize();
-        render_camera_->forward =
-                math::Vector3{render_camera_->looking_direction[0], 0.0f, render_camera_->looking_direction[2]}
-                        .normalize();
-        render_camera_->right = render_camera_->forward.cross_product(render_camera_->up).normalize();
-
-        update_view(render_camera_.get());
+        process_mouse_camera_movement(render_camera_.get(), x_offset, y_offset);
+        process_mouse_camera_movement(screen_camera_.get(), x_offset, y_offset);
     }
 
     void Game::mouse_button_callback(GLFWwindow *window, const int button, int action, int mods) {
@@ -296,6 +278,9 @@ namespace minimc {
                     glfwSetWindowMonitor(window, nullptr, 0, 0, window_width_, window_height_, GLFW_DONT_CARE);
                 }
                 fullscreen_mode = !fullscreen_mode;
+            } else if (key == GLFW_KEY_F12) {
+                screen_camera_->active = !screen_camera_->active;
+                update_projection(screen_camera_.get());
             } else {
                 unsigned int slot = 0;
                 for (int key_macro = GLFW_KEY_1; key_macro <= GLFW_KEY_9; key_macro++) {
@@ -311,7 +296,36 @@ namespace minimc {
 
     // end of callbacks
 
+    void Game::process_mouse_camera_movement(Camera *camera, float x_offset, float y_offset) const {
+        if (!camera->active) {
+            return;
+        }
+
+        camera->yaw += x_offset;
+        camera->pitch += y_offset;
+
+        // Head rotation is limited : from ground to sky
+        camera->pitch = std::clamp(camera->pitch, -89.9f, 89.9f);
+
+        // Convert yaw/pitch to a direction vector
+        const float rad_yaw = math::to_rad(camera->yaw);
+        const float rad_pitch = math::to_rad(camera->pitch);
+
+        const math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
+                                      std::sin(rad_yaw) * std::cos(rad_pitch)};
+
+        camera->looking_direction = direction.normalize();
+        camera->forward = math::Vector3{camera->looking_direction[0], 0.0f, camera->looking_direction[2]}.normalize();
+        camera->right = camera->forward.cross_product(camera->up).normalize();
+
+        update_view(camera);
+    }
+
     void Game::process_constant_movement_input(GLFWwindow *window, Camera *camera) {
+        if (!camera->active) {
+            return;
+        }
+
         static constexpr float speed = 0.05f;
 
         math::Vector3 total_movement = {0.0f, 0.0f, 0.0f};
@@ -338,6 +352,8 @@ namespace minimc {
         }
 
         camera->origin += total_movement;
+
+        update_view(camera);
     }
 
     void Game::update_selected_block_face(const float block_face[4]) {
@@ -366,7 +382,11 @@ namespace minimc {
         glUniform1i(uniform_locations_.at("window_width"), window_width_);
     }
 
-    void Game::update_view(Camera *camera) const {
+    void Game::update_view(const Camera *camera, const bool force) const {
+        if (!camera->active && !force) {
+            return;
+        }
+
         const math::Matrix4 look_at = math::look_at(camera->looking_direction, camera->up);
         const math::Matrix4 position_translation = translation(-camera->origin);
         const math::Matrix4 model_view = position_translation * look_at;
@@ -413,20 +433,16 @@ namespace minimc {
         } else if (camera == screen_camera_.get()) {
             screen_program_->use();
 
-            float left = -0.5f, right = 0.5f;
-            float bottom = -0.5f, top = 0.5f;
-            float near = 0.0f, far = 10.0f;
+            float left = -1.0f, right = 1.0f;
+            float bottom = -1.0f, top = 1.0f;
+            float near = -10.0f, far = 10.0f;
 
-            // For different aspect ratios adapt the perspective to always perceive cubes
-            // if (aspect_ratio_ > 1.0f) {
-            //     bottom = bottom / aspect_ratio_;
-            //     top = top / aspect_ratio_;
-            // } else if (aspect_ratio_ < 1.0f) {
-            //     left = left * aspect_ratio_;
-            //     right = right * aspect_ratio_;
-            // }
-
-            const math::Matrix4 proj = math::ortho(left, right, bottom, top, near, far);
+            math::Matrix4 proj;
+            if (camera->active) {
+                proj = math::ortho(left, right, bottom, top, 0.0f, far);
+            } else {
+                proj = math::ortho(left, right, bottom, top, near, far);
+            }
             const GLfloat *proj_ptr = proj.to_array();
 
             // Send to screen shader -> screen_projection_matrix
@@ -434,11 +450,30 @@ namespace minimc {
         }
     }
 
-    void Game::update_animation() {}
+    void Game::update_animation() {
+        screen_program_->use();
+
+        static math::Matrix4 initial_rotation = math::x_rotation(math::to_rad(45)) * math::z_rotation(math::to_rad(45));
+
+        static int degree_rotation = 0;
+
+        static constexpr int speed_factor = 4;
+
+        const math::Matrix4 animation_rotation_matrix =
+                initial_rotation * math::y_rotation(math::to_rad(degree_rotation / speed_factor));
+        const GLfloat *animation_rotation_matrix_ptr = animation_rotation_matrix.to_array();
+
+
+        degree_rotation = (degree_rotation + 1) % (360 * speed_factor);
+
+        // Send to screen shader -> animation_rotation_matrix_ptr
+        glUniformMatrix4fv(uniform_locations_.at("animation_rotation_matrix"), 1, GL_FALSE,
+                           animation_rotation_matrix_ptr);
+    }
 
     void Game::update_hotbar_selected_slot(const unsigned int hotbar_slot) {
         selected_hotbar_slot_ = hotbar_slot;
-        screen_->update_hotbar_selection_slot(aspect_ratio_, selected_hotbar_slot_);
+        screen_->update_hotbar_selection_slot(selected_hotbar_slot_);
 
         screen_vertices_ = screen_->get_vector();
         update_screen_vao();
@@ -449,7 +484,7 @@ namespace minimc {
         const bool is_block = block != NO_BLOCK;
         const bool flat_texture = item != NO_ITEM;
         bool item_changed = (block != NO_BLOCK ? hotbar_->slots[hotbar_slot].block != block
-                                                     : hotbar_->slots[hotbar_slot].item != item);
+                                               : hotbar_->slots[hotbar_slot].item != item);
 
         // Deleting the slot texture
         if (!empty_slot) {
@@ -492,10 +527,10 @@ namespace minimc {
         if (empty_slot) {
             // Adding the new type of item
             hotbar_->slots[hotbar_slot].flat_texture = flat_texture;
-            screen_->add_hotbar_item_slot(aspect_ratio_, hotbar_slot);
+            screen_->add_hotbar_item_slot(hotbar_slot);
         } else {
             // Updating the same type of item
-            screen_->update_hotbar_item_slot(aspect_ratio_, hotbar_slot);
+            screen_->update_hotbar_item_slot(hotbar_slot);
             hotbar_->slots[hotbar_slot].flat_texture = flat_texture;
         }
 
@@ -594,7 +629,8 @@ namespace minimc {
                                                                    "crosshair_texture",
                                                                    "item_block_texture",
                                                                    "screen_projection_matrix",
-                                                                   "screen_model_projection_matrix"};
+                                                                   "screen_model_projection_matrix",
+                                                                   "animation_rotation_matrix"};
         for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
@@ -719,6 +755,12 @@ namespace minimc {
         glVertexAttribIPointer(3, 1, GL_INT, sizeof(ScreenVertex), (void *) (5 * sizeof(float) + (1 * sizeof(int))));
         glEnableVertexAttribArray(3);
 
+        // vec3 float position
+        glVertexAttribPointer(4, 3, GL_FLOAT, GL_FALSE, sizeof(ScreenVertex),
+                              (void *) (5 * sizeof(float) + (2 * sizeof(int))));
+        glEnableVertexAttribArray(4);
+
+
         glBindVertexArray(0); // optional: unbind
     }
 
@@ -786,11 +828,12 @@ namespace minimc {
     void Game::reset_screen_ui() {
         // Reset the vector of vertices
         screen_->reset();
+        screen_->update_ratio(aspect_ratio_);
 
         screen_->add_screen();
-        screen_->add_hotbar(aspect_ratio_);
-        screen_->add_hotbar_selection_slot(aspect_ratio_, selected_hotbar_slot_);
-        screen_->add_hotbar_item_slots(aspect_ratio_);
+        screen_->add_hotbar();
+        screen_->add_hotbar_selection_slot(selected_hotbar_slot_);
+        screen_->add_hotbar_item_slots();
 
         // Crosshair
         float x, y;
@@ -842,6 +885,7 @@ namespace minimc {
 
         screen_camera_ =
                 Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+        screen_camera_->active = false;
 
         // Generate hotbar
         hotbar_ = Hotbar::make_unique(texture_manager_->get_texture("hotbar"));
@@ -859,8 +903,8 @@ namespace minimc {
         init_screen_vao();
 
         // Update the view and projection uniform matrix
-        update_view(render_camera_.get());
-        update_view(screen_camera_.get());
+        update_view(render_camera_.get(), true);
+        update_view(screen_camera_.get(), true);
         update_projection(render_camera_.get());
         update_projection(screen_camera_.get());
     }
@@ -877,8 +921,7 @@ namespace minimc {
             }
 
             process_constant_movement_input(window_, render_camera_.get());
-
-            update_view(render_camera_.get());
+            process_constant_movement_input(window_, screen_camera_.get());
             update_animation();
 
             glEnable(GL_CULL_FACE);

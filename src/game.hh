@@ -37,12 +37,13 @@ namespace minimc {
         void mouse_button_callback(GLFWwindow *window, int button, int action, int mods);
         void scroll_callback(GLFWwindow *window, double xoffset, double yoffset);
         void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods);
+        void process_mouse_camera_movement(Camera *camera, float x_offset, float y_offset) const;
 
         void process_constant_movement_input(GLFWwindow *window, Camera *camera);
         void update_fbo_window_size() const;
 
         void update_selected_block_face(const float block_face[4]);
-        void update_view(Camera *camera) const;
+        void update_view(const Camera *camera, bool force = false) const;
         void update_projection(Camera *camera);
         void update_animation();
 

@@ -31,9 +31,10 @@ namespace minimc {
         const std::vector<ScreenVertex> &get_vector() const;
 
         // GEOMETRY ADDING
-        void add_point(float x, float y, float z, float u, float v, TextureType texture_type, int item_texture_index);
+        void add_point(float x, float y, float z, float u, float v, TextureType texture_type, int item_texture_index,
+                       float center_x, float center_y, float center_z);
         void add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
-                      TextureType texture_type, int item_texture_index);
+                      math::Vector3 center, TextureType texture_type, int item_texture_index);
         void override_face_with(int index1, int index2);
         void add_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
                            float height_percent, int layer, TextureType texture_type, int item_texture_index,
@@ -56,28 +57,30 @@ namespace minimc {
         void add_screen();
 
         // HOTBAR
-        void add_hotbar(float aspect_ratio);
-        void add_hotbar_selection_slot(float aspect_ratio, unsigned int slot);
-        void update_hotbar_selection_slot(float aspect_ratio, unsigned int slot);
+        void add_hotbar();
+        void add_hotbar_selection_slot(unsigned int slot);
+        void update_hotbar_selection_slot(unsigned int slot);
 
         // HOTBAR ITEM
-        void add_hotbar_item_slots(float aspect_ratio);
+        void add_hotbar_item_slots();
 
-        void add_hotbar_item_slot(float aspect_ratio, unsigned int slot);
-        void update_hotbar_item_slot(float aspect_ratio, unsigned int slot);
+        void add_hotbar_item_slot(unsigned int slot);
+        void update_hotbar_item_slot(unsigned int slot);
         void delete_hotbar_item_slot(unsigned int hotbar_slot);
 
         // HOTBAR FLAT ITEM
-        void add_hotbar_item_flat_slot(float aspect_ratio, unsigned int slot);
-        void update_hotbar_item_flat_slot(float aspect_ratio, unsigned int slot);
+        void add_hotbar_item_flat_slot(unsigned int slot);
+        void update_hotbar_item_flat_slot(unsigned int slot);
 
         // HOTBAR CUBE ITEM
-        void add_hotbar_item_cube_slot(float aspect_ratio, unsigned int slot);
-        void update_hotbar_item_cube_slot(float aspect_ratio, unsigned int slot);
+        void add_hotbar_item_cube_slot(unsigned int slot);
+        void update_hotbar_item_cube_slot(unsigned int slot);
 
         // CROSSHAIR
         void add_crosshair(int window_width, int window_height, float last_x, float last_y);
         void update_crosshair(int window_width, int window_height, float last_x, float last_y);
+
+        void update_ratio(float aspect_ratio);
 
     private:
         std::vector<ScreenVertex> vector_ = std::vector<ScreenVertex>();
@@ -86,9 +89,14 @@ namespace minimc {
         int hotbar_id_;
         int crosshair_id_;
 
-        // Constants
-        float length_percent_of_hotbar_ = 0.60f;
-        float layer_incr_ = -0.001f;
+        // Const values
+        const float item_percent_of_hotbar_slot = 0.90f;
+        const float layer_incr_ = -0.001f;
+
+        const float down_percent_bound_of_hotbar = 0.01f;
+        const float width_percent_of_hotbar = 0.35f;
+
+        float aspect_ratio_;
 
         Hotbar *hotbar_;
     };

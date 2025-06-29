@@ -77,7 +77,7 @@ namespace minimc::math {
         GLfloat I2 = 2 / (top - bottom);
         GLfloat I3 = -2 / (far - near);
 
-        return Matrix4({{I1, 0, 0, tx}, {0, I2, 0, ty}, {0, 0, I3, tz}, {0, 0, -1, 1}});
+        return Matrix4({{I1, 0, 0, tx}, {0, I2, 0, ty}, {0, 0, I3, tz}, {0, 0, 0, 1}});
     }
 
     double to_rad(const double degree_angle) { return degree_angle * std::numbers::pi / 180.0f; }
