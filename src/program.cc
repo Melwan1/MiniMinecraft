@@ -1,4 +1,5 @@
 #include "program.hh"
+
 namespace minimc {
 
     Program::Program(const std::vector<std::unique_ptr<Shader>> &shaders) {

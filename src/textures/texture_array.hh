@@ -5,7 +5,7 @@
 #include <filesystem>
 #include <map>
 #include <memory>
-#include <objects/block_name_enum.hh>
+#include <objects/block_type_enum.hh>
 #include <objects/face_type_enum.hh>
 #include <vector>
 
@@ -16,7 +16,7 @@ namespace minimc {
     class TextureArray {
 
     public:
-        using texture_id_map = std::map<BlockName, std::map<FaceType, int>>;
+        using texture_id_map = std::map<BlockType, std::map<FaceType, int>>;
 
         TextureArray(int width, int height);
         static std::unique_ptr<TextureArray> make_unique(int width, int height);

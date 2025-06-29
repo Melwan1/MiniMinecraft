@@ -13,7 +13,9 @@ namespace minimc {
         TOP = 5,
 
         SIDE = 6,
-        ALL = 7,
+        SWITCH = 7,
+
+        ALL = 8,
     };
 
 }

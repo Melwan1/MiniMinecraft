@@ -2,7 +2,7 @@
 
 namespace minimc {
 
-    CubeInfo::CubeInfo(int x, int y, int z, BlockName block_name) : x(x), y(y), z(z), block_name(block_name) {
+    CubeInfo::CubeInfo(int x, int y, int z, BlockType block_name) : x(x), y(y), z(z), block_name(block_name) {
         faces.emplace(FaceType::TOP);
         faces.emplace(FaceType::BOTTOM);
         faces.emplace(FaceType::FRONT);

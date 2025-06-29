@@ -14,7 +14,7 @@ namespace minimc {
 
     public:
         const map_type &get_cubes() const;
-        void add_cube(int x, int y, int z, BlockName block_name);
+        void add_cube(int x, int y, int z, BlockType block_type);
         void remove_cube(int x, int y, int z);
 
     private:

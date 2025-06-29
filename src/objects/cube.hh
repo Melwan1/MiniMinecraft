@@ -5,14 +5,14 @@
 #include <memory>
 #include <optional>
 #include <vector>
-#include "block_name_enum.hh"
+#include "block_type_enum.hh"
 #include "face_type_enum.hh"
 
 #include "math/vector.hh"
 #include "vertex.hh"
 
 namespace minimc {
-    static std::map<std::string, std::map<BlockName, std::vector<FaceType>>> look_up_texture_paths = {
+    static std::map<std::string, std::map<BlockType, std::vector<FaceType>>> look_up_texture_paths = {
             // {"grass_block_top", {{"grass", {"top"}}}},
             {"grass_block_top_plains", {{GRASS, {TOP}}, {MOSS, {ALL}}}},
             {"grass_block_side", {{GRASS, {SIDE}}}},
@@ -21,17 +21,17 @@ namespace minimc {
 
     struct CubeInfo {
         float edge_size;
-        BlockName cube_type;
+        BlockType cube_type;
         bool faces[6] = {false, false, false, false, false, false};
         int face_indexes[6] = {0, 0, 0, 0, 0, 0};
 
-        CubeInfo(float edge_size, BlockName cube_type) : edge_size(edge_size), cube_type(cube_type) {}
+        CubeInfo(float edge_size, BlockType cube_type) : edge_size(edge_size), cube_type(cube_type) {}
     };
 
     class Cube {
     public:
         using position_cube_info_map = std::map<float, std::map<float, std::map<float, CubeInfo>>>;
-        using texture_id_map = std::map<BlockName, std::map<FaceType, int>>;
+        using texture_id_map = std::map<BlockType, std::map<FaceType, int>>;
 
         Cube(const texture_id_map &map);
         static std::unique_ptr<Cube> make_unique(const texture_id_map &map);
@@ -40,11 +40,11 @@ namespace minimc {
 
         void add_point(float x, float y, float z, float u, float v, int texture_index, FaceType face_type);
         void add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
-                      BlockName cube_type, FaceType face_type);
+                      BlockType cube_type, FaceType face_type);
 
         bool add_face_at(math::Vector3 &position, FaceType face);
-        bool add_cube_at(const math::Vector3 &position, float edge_size, BlockName cube_type);
-        bool add_cube_next_to(math::Vector4 selected_cube_face, BlockName block);
+        bool add_cube_at(const math::Vector3 &position, float edge_size, BlockType cube_type);
+        bool add_cube_next_to(math::Vector4 selected_cube_face, BlockType block);
 
         bool remove_face_at(const math::Vector3 &cube_position, FaceType face);
         bool remove_cube_at(const math::Vector3 &cube_position);

@@ -2,24 +2,30 @@
 #include <memory>
 
 
-#include "objects/block_name_enum.hh"
+#include "objects/block_type_enum.hh"
+#include "objects/item_type_enum.hh"
 #include "textures/texture.hh"
 
 namespace minimc {
 
     struct HotbarSlot {
         int number = 0;
-        BlockName block = NO_BLOCK;
-        int texture_indexes[3] = {-1, -1, -1};
-        int screen_indexes[3] = {-1, -1, -1};
+        bool is_block = false;
+        BlockType block = NO_BLOCK;
+        ItemType item = NO_ITEM;
+
+        int texture_indexes[6] = {-1, -1, -1, -1, -1, -1};
+        int screen_indexes[6] = {-1, -1, -1, -1, -1, -1};
     };
 
     struct Hotbar {
         HotbarSlot slots[9];
-        Texture* texture;
 
-        Hotbar(Texture *texture);
-        static std::unique_ptr<Hotbar> make_unique(Texture* texture);
+        Texture *hotbar_texture;
+
+        // Constructor
+        Hotbar(Texture *hotbar_texture);
+        static std::unique_ptr<Hotbar> make_unique(Texture *texture);
     };
 
 } // namespace minimc

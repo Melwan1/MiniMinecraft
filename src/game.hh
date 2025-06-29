@@ -20,9 +20,6 @@ namespace minimc {
 
     class Game {
     public:
-        Game();
-        static std::unique_ptr<Game> make_unique();
-
         unsigned int get_window_width() const;
         unsigned int get_window_height() const;
         float get_aspect_ratio() const;
@@ -42,20 +39,21 @@ namespace minimc {
         void key_callback(GLFWwindow *window, int key, int scancode, int action, int mods);
 
         void process_constant_input(GLFWwindow *window);
-        void update_fbo_window() const;
+        void update_fbo_window_size() const;
 
         void update_selected_block_face(const float block_face[4]);
         void update_view() const;
         void update_projection();
-        void update_hotbar_slot(unsigned int slot);
+        void update_animation();
 
-        static double to_rad(double degree_angle);
+        void update_hotbar_selected_slot(unsigned int hotbar_slot);
+        void update_hotbar_item_slot(unsigned int hotbar_slot, BlockType block, ItemType item, int number);
 
         void update_render_vao() const;
         void update_screen_vao() const;
 
         void bind_render_program_textures(const std::string &texture_name) const;
-        void bind_screen_quad_texture() const;
+        void bind_screen_program_textures() const;
 
         void reset_screen_ui();
 
@@ -67,6 +65,9 @@ namespace minimc {
         void init_render_vao();
         void init_screen_vao();
         void init_fbo();
+
+        Game();
+        static std::unique_ptr<Game> make_unique();
 
         int loop();
 

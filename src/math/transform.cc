@@ -1,11 +1,34 @@
 #include "transform.hh"
 
+#include <complex>
+
 #include "matrix.hh"
 #include "vector.hh"
 
 namespace minimc::math {
     Matrix4 translation(const Vector3 &direction) {
         return Matrix4({{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {direction[0], direction[1], direction[2], 1}});
+    }
+
+    Matrix4 x_rotation(const double rad_angle) {
+        return Matrix4({{1, 0, 0, 0},
+                        {0, static_cast<float>(cos(rad_angle)), static_cast<float>(sin(rad_angle)), 0},
+                        {0, static_cast<float>(-sin(rad_angle)), static_cast<float>(cos(rad_angle)), 0},
+                        {0, 0, 0, 1}});
+    }
+
+    Matrix4 y_rotation(const double rad_angle) {
+        return Matrix4({{static_cast<float>(cos(rad_angle)), 0, static_cast<float>(-sin(rad_angle)), 0},
+                        {0, 1, 0, 0},
+                        {static_cast<float>(sin(rad_angle)), 0, static_cast<float>(cos(rad_angle)), 0},
+                        {0, 0, 0, 1}});
+    }
+
+    Matrix4 z_rotation(const double rad_angle) {
+        return Matrix4({{static_cast<float>(cos(rad_angle)), static_cast<float>(-sin(rad_angle)), 0, 0},
+                        {static_cast<float>(sin(rad_angle)), static_cast<float>(cos(rad_angle)), 0, 0},
+                        {0, 0, 1, 0},
+                        {0, 0, 0, 1}});
     }
 
     Matrix4 look_at(const Vector3 &looking_direction, const Vector3 &up) {
@@ -42,4 +65,6 @@ namespace minimc::math {
 
         return Matrix4({{I1, 0, A, 0}, {0, I2, B, 0}, {0, 0, C, D}, {0, 0, -1, 0}});
     }
+
+    double to_rad(const double degree_angle) { return degree_angle * std::numbers::pi / 180.0f; }
 } // namespace minimc::math

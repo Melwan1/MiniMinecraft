@@ -16,7 +16,7 @@ namespace minimc {
                 for (int x_pos = player_chunk_position_.first - render_distance * CHUNK_SIZE;
                      x_pos < player_chunk_position_.first + render_distance * CHUNK_SIZE; x_pos++) {
                     CubeInfo generated_object = base_generator_(x_pos, y_pos, z_pos);
-                    if (generated_object.block_name == BlockName::NO_BLOCK) {
+                    if (generated_object.block_name == BlockType::NO_BLOCK) {
                         continue;
                     }
                     chunks_[{x_pos / CHUNK_SIZE * CHUNK_SIZE, y_pos / CHUNK_SIZE * CHUNK_SIZE}].add_cube(

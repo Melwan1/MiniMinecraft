@@ -153,7 +153,7 @@ void main() {
             ui_texture.a = 0;
         }
     }
-    // HOTBAR_ITEM_FLAT
+    // HOTBAR_FLAT_ITEM
     else if (texture_enum == 3)
     {
         ui_texture = texture(item_block_texture, vec3(uv, texture_index));
@@ -162,7 +162,7 @@ void main() {
             ui_texture.a = 0;
         }
     }
-    // HOTBAR_ITEM_CUBE
+    // HOTBAR_CUBE_ITEM
     else if (texture_enum == 4)
     {
         ui_texture = texture(item_block_texture, vec3(uv, texture_index));
@@ -178,6 +178,8 @@ void main() {
         if (distance(ui_texture, vec4(0, 0, 0, 1)) <= 0.5)
         {
             ui_texture.a = 0;
+        } else {
+            ui_texture.a = 0.7;
         }
     }
 

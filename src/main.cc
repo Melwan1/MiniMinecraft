@@ -1,8 +1,8 @@
 #include "game.hh"
 
-int main(void) {
+int main() {
 
     const auto game = minimc::Game::make_unique();
 
-    game->loop();
+    return game->loop();
 }

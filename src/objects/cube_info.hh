@@ -2,7 +2,7 @@
 
 #include <set>
 
-#include <objects/block_name_enum.hh>
+#include <objects/block_type_enum.hh>
 #include <objects/face_type_enum.hh>
 
 namespace minimc {
@@ -11,10 +11,10 @@ namespace minimc {
         int x;
         int y;
         int z;
-        BlockName block_name;
+        BlockType block_name;
         std::set<FaceType> faces;
 
-        CubeInfo(int x, int y, int z, BlockName block_name);
+        CubeInfo(int x, int y, int z, BlockType block_name);
         void add_face(FaceType face_type);
         void remove_face(FaceType face_type);
     };

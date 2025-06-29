@@ -6,6 +6,9 @@
 
 namespace minimc::math {
     Matrix4 translation(const Vector3 &direction);
+    Matrix4 x_rotation(double rad_angle);
+    Matrix4 y_rotation(double rad_angle);
+    Matrix4 z_rotation(double rad_angle);
 
     Matrix4 look_at(const Vector3 &looking_direction, const Vector3 &up);
 
@@ -17,4 +20,6 @@ namespace minimc::math {
 
     Matrix4 frustum(const GLfloat &left, const GLfloat &right, const GLfloat &bottom, const GLfloat &top,
                     const GLfloat &near, const GLfloat &far);
+
+    double to_rad(double degree_angle);
 } // namespace minimc::math

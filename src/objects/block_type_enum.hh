@@ -2,8 +2,8 @@
 
 namespace minimc {
 
-    enum BlockName {
-        NO_BLOCK,
+    enum BlockType {
+        NO_BLOCK = -1,
 
         DIRT,
         GRASS,

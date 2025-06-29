@@ -20,13 +20,6 @@
 
 namespace minimc {
 
-    std::unique_ptr<Game> Game::make_unique() { return std::make_unique<Game>(); }
-
-    unsigned int Game::get_window_width() const { return window_width_; }
-    unsigned int Game::get_window_height() const { return window_height_; }
-    float Game::get_aspect_ratio() const { return aspect_ratio_; }
-    TextureManager *Game::get_texture_manager() const { return texture_manager_.get(); }
-
     // callback dispatches
 
     void Game::framebuffer_size_callback_dispatch(GLFWwindow *window, int width, int height) {
@@ -70,13 +63,15 @@ namespace minimc {
     void Game::error_callback(int, const char *description) { std::cerr << "GLFW Error: " << description << "\n"; }
 
     void Game::framebuffer_size_callback(GLFWwindow *, int width, int height) {
-        glViewport(0, 0, width, height);
         std::cout << "Framebuffer size: " << width << " x " << height << "\n";
+
         window_width_ = width;
         window_height_ = height;
         aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
 
-        update_fbo_window();
+        glViewport(0, 0, width, height);
+
+        update_fbo_window_size();
         update_projection();
 
         // Update the size of the UI
@@ -129,8 +124,8 @@ namespace minimc {
         camera_.pitch = std::clamp(camera_.pitch, -89.9f, 89.9f);
 
         // Convert yaw/pitch to a direction vector
-        const float rad_yaw = to_rad(camera_.yaw);
-        const float rad_pitch = to_rad(camera_.pitch);
+        const float rad_yaw = math::to_rad(camera_.yaw);
+        const float rad_pitch = math::to_rad(camera_.pitch);
 
         const math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
                                       std::sin(rad_yaw) * std::cos(rad_pitch)};
@@ -199,40 +194,9 @@ namespace minimc {
                 // Window is focused
                 if (mouse_.focused) {
 
-                    // Create a new block
-                    // if (cubes_->add_cube_next_to(selected_block_face_)) {
-                    //     render_vertices_ = cubes_->get_vector();
-                    //     update_render_vao();
-                    //
-                    //     std::cout << "Added block" << std::endl;
-                    // }
-
-                    if (const auto block_opt = cubes_->get_cube_info(selected_block_face_)) {
-                        hotbar_->slots[selected_hotbar_slot_].number = 1;
-                        const bool slot_empty = hotbar_->slots[selected_hotbar_slot_].block == NO_BLOCK;
-
-                        const auto block = block_opt->cube_type;
-                        hotbar_->slots[selected_hotbar_slot_].block = block;
-
-                        for (auto face_type: {FRONT, SIDE, ALL}) {
-                            if (block_texture_array_->get_texture_id_map().at(block).contains(face_type)) {
-                                hotbar_->slots[selected_hotbar_slot_].texture_indexes[0] =
-                                        block_texture_array_->get_texture_id_map().at(block).at(face_type);
-
-                                break;
-                            }
-                        }
-
-                        if (slot_empty) {
-                            screen_->add_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_);
-                        } else {
-                            screen_->update_hotbar_item_flat_slot(aspect_ratio_, selected_hotbar_slot_);
-                        }
-
-                        screen_program_->use();
-                        screen_vertices_ = screen_->get_vector();
-                        update_screen_vao();
-                        render_program_->use();
+                    // Add the selected block to the current hotbar slot
+                    if (const auto cube_info = cubes_->get_cube_info(selected_block_face_)) {
+                        update_hotbar_item_slot(selected_hotbar_slot_, cube_info->cube_type, APPLE, 1);
                     }
                 }
             }
@@ -249,7 +213,7 @@ namespace minimc {
             } else if (yoffset == -1) {
                 selected_hotbar_slot_ = 8 - (9 - selected_hotbar_slot_) % 9;
             }
-            update_hotbar_slot(selected_hotbar_slot_);
+            update_hotbar_selected_slot(selected_hotbar_slot_);
         }
     }
 
@@ -305,7 +269,7 @@ namespace minimc {
                 unsigned int slot = 0;
                 for (int key_macro = GLFW_KEY_1; key_macro <= GLFW_KEY_9; key_macro++) {
                     if (key == key_macro && mouse_.focused) {
-                        update_hotbar_slot(slot);
+                        update_hotbar_selected_slot(slot);
                         break;
                     }
                     slot++;
@@ -354,7 +318,7 @@ namespace minimc {
         glUniform4fv(uniform_locations_["selected_block_face"], 1, block_face);
     }
 
-    void Game::update_fbo_window() const {
+    void Game::update_fbo_window_size() const {
         // Render texture attachment
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width_, window_height_, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
@@ -402,9 +366,11 @@ namespace minimc {
         glUniformMatrix4fv(uniform_locations_.at("projection_matrix"), 1, GL_FALSE, proj_ptr);
     }
 
-    void Game::update_hotbar_slot(const unsigned int slot) {
+    void Game::update_animation() {}
+
+    void Game::update_hotbar_selected_slot(const unsigned int hotbar_slot) {
         screen_program_->use();
-        selected_hotbar_slot_ = slot;
+        selected_hotbar_slot_ = hotbar_slot;
         screen_->update_hotbar_selection_slot(aspect_ratio_, selected_hotbar_slot_);
 
         screen_vertices_ = screen_->get_vector();
@@ -412,7 +378,66 @@ namespace minimc {
         render_program_->use();
     }
 
-    double Game::to_rad(const double degree_angle) { return degree_angle * std::numbers::pi / 180.0f; }
+    void Game::update_hotbar_item_slot(unsigned int hotbar_slot, BlockType block, ItemType item, int number) {
+        const bool slot_empty = hotbar_->slots[hotbar_slot].number == 0;
+        const bool flat_texture = item != NO_ITEM;
+        const bool item_changed = (block != NO_BLOCK ? hotbar_->slots[hotbar_slot].block != block
+                                                     : hotbar_->slots[hotbar_slot].item != item);
+
+        // Update of the Hotbar class with the new information
+        hotbar_->slots[hotbar_slot].number = number;
+        hotbar_->slots[hotbar_slot].block = block;
+        hotbar_->slots[hotbar_slot].item = item;
+        hotbar_->slots[hotbar_slot].is_block = !flat_texture;
+
+        // Used to put the front face texture of a block for the flat item
+        // for (auto face_type: {FRONT, SIDE, ALL}) {
+        //     if (block_texture_array_->get_texture_id_map().at(block_item).contains(face_type)) {
+        //         hotbar_->slots[hotbar_slot].texture_indexes[0] =
+        //                 block_texture_array_->get_texture_id_map().at(block_item).at(face_type);
+        //
+        //         break;
+        //     }
+        // }
+
+        // Changing the textures if the block changed at this slot
+        if (item_changed) {
+            std::cout << "ITEM CHANGED" << std::endl;
+            for (int basic_face_type = 0; basic_face_type < (item == NO_ITEM ? 6 : 1); ++basic_face_type) {
+                FaceType alternative_face_type;
+                if (basic_face_type < 4) {
+                    alternative_face_type = SIDE;
+                } else {
+                    alternative_face_type = SWITCH;
+                }
+                for (auto map_face_type: {static_cast<FaceType>(basic_face_type), alternative_face_type, ALL}) {
+                    if (block_texture_array_->get_texture_id_map().at(block).contains(map_face_type)) {
+                        hotbar_->slots[hotbar_slot].texture_indexes[basic_face_type] =
+                                block_texture_array_->get_texture_id_map().at(block).at(map_face_type);
+                        std::cout << block << "," << basic_face_type << std::endl;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Deleting the slot texture
+        if (number == 0) {
+            screen_->delete_hotbar_item_slot(hotbar_slot);
+        } else {
+            // Adding the slot texture or updating the already existing one
+            if (slot_empty) {
+                screen_->add_hotbar_item_slot(aspect_ratio_, hotbar_slot);
+            } else {
+                screen_->update_hotbar_item_slot(aspect_ratio_, hotbar_slot);
+            }
+        }
+
+        screen_program_->use();
+        screen_vertices_ = screen_->get_vector();
+        update_screen_vao();
+        render_program_->use();
+    }
 
     GLFWwindow *Game::init_glfw() {
         if (!glfwInit()) {
@@ -652,7 +677,7 @@ namespace minimc {
         glUniform1i(uniform_locations_.at("selected_block_texture"), 1);
     }
 
-    void Game::bind_screen_quad_texture() const {
+    void Game::bind_screen_program_textures() const {
         glActiveTexture(GL_TEXTURE0);
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
         glUniform1i(uniform_locations_.at("screen_texture"), 0);
@@ -675,15 +700,13 @@ namespace minimc {
     }
 
     void Game::reset_screen_ui() {
+        // Reset the vector of vertices
         screen_->reset();
+
         screen_->add_screen();
         screen_->add_hotbar(aspect_ratio_);
         screen_->add_hotbar_selection_slot(aspect_ratio_, selected_hotbar_slot_);
-
-        // Hotbar items
-        for (int i = 0; i < 9; i++) {
-            screen_->add_hotbar_item_flat_slot(aspect_ratio_, i);
-        }
+        screen_->add_hotbar_item_slots(aspect_ratio_);
 
         // Crosshair
         float x, y;
@@ -697,6 +720,8 @@ namespace minimc {
         }
 
         screen_->add_crosshair(window_width_, window_height_, x, y);
+
+        // Update
         screen_vertices_ = screen_->get_vector();
     }
 
@@ -745,24 +770,26 @@ namespace minimc {
         update_projection();
     }
 
+    std::unique_ptr<Game> Game::make_unique() { return std::make_unique<Game>(); }
 
     int Game::loop() {
 
-        // float last_block_face[4];
-
         while (!glfwWindowShouldClose(window_)) {
             if (mouse_.focused == false) {
+                // Only wait for keyboard events when the window is not focused
                 glfwPollEvents();
                 continue;
             }
 
+            process_constant_input(window_);
+
             render_program_->use();
+
+            update_view();
+            update_animation();
 
             // Disable alpha blending
             glDisable(GL_BLEND);
-
-            process_constant_input(window_);
-            update_view();
 
             glBindVertexArray(render_vao_);
             bind_render_program_textures("selection");
@@ -774,6 +801,7 @@ namespace minimc {
             glClearColor(135.f / 255.f, 206.f / 255.f, 236.f / 255.f, 0.99f);
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
+            // Draw the triangles
             glDrawArrays(GL_TRIANGLES, 0, render_vertices_.size());
 
             // Read FBO for picking ids
@@ -792,24 +820,14 @@ namespace minimc {
                 glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
             }
 
-            update_selected_block_face(pixel_block_face);
-
-            // if (last_block_face[0] != pixel_block_face[0] || last_block_face[1] != pixel_block_face[1] ||
-            //     last_block_face[2] != pixel_block_face[2] || last_block_face[3] != pixel_block_face[3]) {
-            //     last_block_face[0] = pixel_block_face[0];
-            //     last_block_face[1] = pixel_block_face[1];
-            //     last_block_face[2] = pixel_block_face[2];
-            //     last_block_face[3] = pixel_block_face[3];
-            //
-            //     std::cout << "PIXEL SELECTED : " << pixel_block_face[0] << " " << pixel_block_face[1] << " "
-            //           << pixel_block_face[2] << " " << pixel_block_face[3] << std::endl;
-            //     update_selected_block_face(pixel_block_face);
-            // }
-
+            // Can't interact with blocks too far away from the camera
             float depth_value = 0.0f;
             glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);
-
-            // std::cout << "Depth at (" << x << ", " << y << ") is: " << depth_value << std::endl;
+            if (depth_value < 0.73) {
+                update_selected_block_face(pixel_block_face);
+            } else {
+                update_selected_block_face(math::Vector4{0, 0, 0, -1}.to_array());
+            }
 
             // Bind default framebuffer in case of error and render to screen the previous texture
             glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
@@ -823,16 +841,17 @@ namespace minimc {
             // Clear screen before drawing the quad
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-            // Use another simple shader that renders a full-screen quad
+            // Use another shader that renders the ui
             screen_program_->use();
 
-            // Enable alpha blending but with ppm texture it is limited
+            // Enable alpha blending but with ppm texture it is made in the shader
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
             glBindVertexArray(screen_vao_);
-            bind_screen_quad_texture();
+            bind_screen_program_textures();
 
+            // Draw the triangles
             glDrawArrays(GL_TRIANGLES, 0, screen_vertices_.size());
 
             glfwSwapBuffers(window_);

@@ -17,7 +17,7 @@ namespace minimc {
     }
 
     void Cube::add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
-                        const BlockName cube_type, const FaceType initial_face_type) {
+                        const BlockType cube_type, const FaceType initial_face_type) {
 
         FaceType face_type = initial_face_type;
         if (!look_up_texture_ids_[cube_type].contains(face_type)) {
@@ -49,7 +49,7 @@ namespace minimc {
         face_size_++;
     }
 
-    bool Cube::add_cube_at(const math::Vector3 &position, const float edge_size, const BlockName cube_type) {
+    bool Cube::add_cube_at(const math::Vector3 &position, const float edge_size, const BlockType cube_type) {
         position_ = position;
 
         if (!insert_cube_info(position, CubeInfo(edge_size, cube_type))) {
@@ -166,7 +166,7 @@ namespace minimc {
 
         std::optional<CubeInfo> neighbour_cube_info;
         math::Vector3 neighbour_cube_position;
-        BlockName neighbour_cube_type;
+        BlockType neighbour_cube_type;
 
         // Add all the neighbour blocks missing faces
 
@@ -247,7 +247,7 @@ namespace minimc {
         return true;
     }
 
-    bool Cube::add_cube_next_to(math::Vector4 selected_cube_face, BlockName block) {
+    bool Cube::add_cube_next_to(math::Vector4 selected_cube_face, BlockType block) {
         if (block == NO_BLOCK) {
             return false;
         }
