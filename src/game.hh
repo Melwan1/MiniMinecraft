@@ -62,9 +62,10 @@ namespace minimc {
         void init_programs();
         void init_uniform_locations();
         void init_textures();
+        void init_fbo();
         void init_render_vao();
         void init_screen_vao();
-        void init_fbo();
+        void init_screen_view();
 
         Game();
         static std::unique_ptr<Game> make_unique();
@@ -102,7 +103,8 @@ namespace minimc {
         std::unique_ptr<Hotbar> hotbar_;
 
         Mouse mouse_;
-        Camera camera_;
+        std::unique_ptr<Camera> camera_;
+        std::unique_ptr<Camera> screen_camera_;
 
         GLuint render_vao_, render_vbo_;
         GLuint screen_vao_, screen_vbo_;

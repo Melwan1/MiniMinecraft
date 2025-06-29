@@ -21,5 +21,8 @@ namespace minimc::math {
     Matrix4 frustum(const GLfloat &left, const GLfloat &right, const GLfloat &bottom, const GLfloat &top,
                     const GLfloat &near, const GLfloat &far);
 
+    Matrix4 ortho(const GLfloat &left, const GLfloat &right, const GLfloat &bottom, const GLfloat &top,
+                  const GLfloat &near, const GLfloat &far);
+
     double to_rad(double degree_angle);
 } // namespace minimc::math

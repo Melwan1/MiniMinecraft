@@ -31,6 +31,7 @@ namespace minimc::math {
                         {0, 0, 0, 1}});
     }
 
+
     Matrix4 look_at(const Vector3 &looking_direction, const Vector3 &up) {
         const Vector3 f = -(looking_direction).normalize();
         const Vector3 s = f.cross_product(up).normalize(); // Should normalize this
@@ -64,6 +65,19 @@ namespace minimc::math {
         GLfloat I2 = 2 * near / (top - bottom);
 
         return Matrix4({{I1, 0, A, 0}, {0, I2, B, 0}, {0, 0, C, D}, {0, 0, -1, 0}});
+    }
+
+    Matrix4 ortho(const GLfloat &left, const GLfloat &right, const GLfloat &bottom, const GLfloat &top,
+                  const GLfloat &near, const GLfloat &far) {
+        GLfloat tx = -(right + left) / (right - left);
+        GLfloat ty = -(top + bottom) / (top - bottom);
+        GLfloat tz = -(far + near) / (far - near);
+
+        GLfloat I1 = 2 / (right - left);
+        GLfloat I2 = 2 / (top - bottom);
+        GLfloat I3 = -2 / (far - near);
+
+        return Matrix4({{I1, 0, 0, tx}, {0, I2, 0, ty}, {0, 0, I3, tz}, {0, 0, -1, 1}});
     }
 
     double to_rad(const double degree_angle) { return degree_angle * std::numbers::pi / 180.0f; }

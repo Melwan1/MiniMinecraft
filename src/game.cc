@@ -122,22 +122,23 @@ namespace minimc {
         x_offset *= sensitivity;
         y_offset *= sensitivity;
 
-        camera_.yaw += x_offset;
-        camera_.pitch += y_offset;
+        camera_->yaw += x_offset;
+        camera_->pitch += y_offset;
 
         // Head rotation is limited : from ground to sky
-        camera_.pitch = std::clamp(camera_.pitch, -89.9f, 89.9f);
+        camera_->pitch = std::clamp(camera_->pitch, -89.9f, 89.9f);
 
         // Convert yaw/pitch to a direction vector
-        const float rad_yaw = math::to_rad(camera_.yaw);
-        const float rad_pitch = math::to_rad(camera_.pitch);
+        const float rad_yaw = math::to_rad(camera_->yaw);
+        const float rad_pitch = math::to_rad(camera_->pitch);
 
         const math::Vector3 direction{std::cos(rad_yaw) * std::cos(rad_pitch), std::sin(rad_pitch),
                                       std::sin(rad_yaw) * std::cos(rad_pitch)};
 
-        camera_.looking_direction = direction.normalize();
-        camera_.forward = math::Vector3{camera_.looking_direction[0], 0.0f, camera_.looking_direction[2]}.normalize();
-        camera_.right = camera_.forward.cross_product(camera_.up).normalize();
+        camera_->looking_direction = direction.normalize();
+        camera_->forward =
+                math::Vector3{camera_->looking_direction[0], 0.0f, camera_->looking_direction[2]}.normalize();
+        camera_->right = camera_->forward.cross_product(camera_->up).normalize();
 
         update_view();
     }
@@ -201,7 +202,7 @@ namespace minimc {
 
                     // Add the selected block to the current hotbar slot
                     if (const auto cube_info = cubes_->get_cube_info(selected_block_face_)) {
-                        update_hotbar_item_slot(selected_hotbar_slot_, cube_info->cube_type, APPLE, 1);
+                        update_hotbar_item_slot(selected_hotbar_slot_, cube_info->cube_type, NO_ITEM, 1);
                     }
                 }
             }
@@ -215,7 +216,7 @@ namespace minimc {
         if (yoffset == 1 || yoffset == -1) {
             if (yoffset == 1) {
                 selected_hotbar_slot_ = (selected_hotbar_slot_ + 1) % 9;
-            } else if (yoffset == -1) {
+            } else {
                 selected_hotbar_slot_ = 8 - (9 - selected_hotbar_slot_) % 9;
             }
             update_hotbar_selected_slot(selected_hotbar_slot_);
@@ -292,7 +293,7 @@ namespace minimc {
             } else {
                 unsigned int slot = 0;
                 for (int key_macro = GLFW_KEY_1; key_macro <= GLFW_KEY_9; key_macro++) {
-                    if (key == key_macro && mouse_.focused) {
+                    if (key == key_macro) {
                         update_hotbar_selected_slot(slot);
                         break;
                     }
@@ -311,26 +312,26 @@ namespace minimc {
 
         // Front and back movement (along camera's forward direction)
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-            total_movement += camera_.forward * speed;
+            total_movement += camera_->forward * speed;
         } else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-            total_movement += camera_.forward * -speed;
+            total_movement += camera_->forward * -speed;
         }
 
         // Left and right movement (along camera's right direction)
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-            total_movement += camera_.right * speed;
+            total_movement += camera_->right * speed;
         } else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-            total_movement += camera_.right * -speed;
+            total_movement += camera_->right * -speed;
         }
 
         // Up and down movement (world Y-axis, or use camera's up vector)
         if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
-            total_movement += camera_.up * speed;
+            total_movement += camera_->up * speed;
         } else if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
-            total_movement += camera_.up * -speed;
+            total_movement += camera_->up * -speed;
         }
 
-        camera_.origin += total_movement;
+        camera_->origin += total_movement;
     }
 
     void Game::update_selected_block_face(const float block_face[4]) {
@@ -359,8 +360,8 @@ namespace minimc {
     }
 
     void Game::update_view() const {
-        const math::Matrix4 look_at = math::look_at(camera_.looking_direction, camera_.up);
-        const math::Matrix4 position_translation = translation(-camera_.origin);
+        const math::Matrix4 look_at = math::look_at(camera_->looking_direction, camera_->up);
+        const math::Matrix4 position_translation = math::translation(-camera_->origin);
         const math::Matrix4 model_view = position_translation * look_at;
 
         const GLfloat *model_view_ptr = model_view.to_array();
@@ -403,7 +404,7 @@ namespace minimc {
     }
 
     void Game::update_hotbar_item_slot(unsigned int hotbar_slot, BlockType block, ItemType item, int number) {
-        const bool slot_empty = hotbar_->slots[hotbar_slot].number == 0;
+        const bool empty_slot = hotbar_->slots[hotbar_slot].number == 0;
         const bool flat_texture = item != NO_ITEM;
         const bool item_changed = (block != NO_BLOCK ? hotbar_->slots[hotbar_slot].block != block
                                                      : hotbar_->slots[hotbar_slot].item != item);
@@ -438,7 +439,7 @@ namespace minimc {
         }
 
         // Deleting the slot texture
-        if (number == 0 && !slot_empty) {
+        if (number == 0 && !empty_slot) {
             screen_->delete_hotbar_item_slot(hotbar_slot);
         } else {
             // Update of the Hotbar class with the new information
@@ -448,7 +449,7 @@ namespace minimc {
             hotbar_->slots[hotbar_slot].is_block = !flat_texture;
 
             // Adding the slot texture or updating the already existing one
-            if (slot_empty) {
+            if (empty_slot) {
                 screen_->add_hotbar_item_slot(aspect_ratio_, hotbar_slot);
             } else {
                 screen_->update_hotbar_item_slot(aspect_ratio_, hotbar_slot);
@@ -550,7 +551,8 @@ namespace minimc {
                                                                    "hotbar_texture",
                                                                    "hotbar_selection_texture",
                                                                    "crosshair_texture",
-                                                                   "item_block_texture"};
+                                                                   "item_block_texture",
+                                                                   "screen_model_projection_matrix"};
         for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
@@ -670,6 +672,24 @@ namespace minimc {
         glBindVertexArray(0); // optional: unbind
     }
 
+    void Game::init_screen_view() {
+
+        const math::Matrix4 proj = math::ortho(-0.5, 0.5, -0.5, 0.5, 0.0f, 10.0f);
+        const math::Matrix4 look_at = math::look_at(screen_camera_->looking_direction, screen_camera_->up);
+        const math::Matrix4 position_translation = translation(-screen_camera_->origin);
+        const math::Matrix4 final_proj = (position_translation * look_at) * proj;
+
+        // const math::Matrix4 model_view = (proj * (position_translation * look_at));
+        // const GLfloat *proj_ptr = model_view.to_array();
+
+        // auto proj = math::Matrix4{{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {0, 0, 0, 1}};
+
+        auto proj_ptr = final_proj.to_array();
+
+        // Send once to screen shader
+        glUniformMatrix4fv(uniform_locations_.at("screen_model_projection_matrix"), 1, GL_FALSE, proj_ptr);
+    }
+
     void Game::update_render_vao() const {
         glBindVertexArray(render_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
@@ -776,6 +796,12 @@ namespace minimc {
         cubes_->add_cube_at(math::Vector3{1, -1, 1}, 1.0f, STONE);
         render_vertices_ = cubes_->get_vector();
 
+        // Initialize the cameras
+        camera_ = Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+
+        screen_camera_ =
+                Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+
         // Generate hotbar
         hotbar_ = Hotbar::make_unique(texture_manager_->get_texture("hotbar"));
 
@@ -790,6 +816,10 @@ namespace minimc {
         // Update the view and projection uniform matrix
         update_view();
         update_projection();
+
+        screen_program_->use();
+        init_screen_view();
+        render_program_->use();
     }
 
     std::unique_ptr<Game> Game::make_unique() { return std::make_unique<Game>(); }
@@ -810,6 +840,7 @@ namespace minimc {
             update_view();
             update_animation();
 
+            glEnable(GL_CULL_FACE);
             // Disable alpha blending
             glDisable(GL_BLEND);
 
@@ -869,6 +900,8 @@ namespace minimc {
             // Enable alpha blending but with ppm texture it is made in the shader
             glEnable(GL_BLEND);
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+            glDisable(GL_CULL_FACE);
 
             glBindVertexArray(screen_vao_);
             bind_screen_program_textures();
