@@ -3,6 +3,8 @@
 namespace minimc {
 
     enum FaceType {
+        NO_FACE = -1,
+
         FRONT = 0,
         BACK = 1,
 

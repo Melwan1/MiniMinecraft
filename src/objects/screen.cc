@@ -1,5 +1,6 @@
 #include "screen.hh"
 
+#include <strings.h>
 #include <vector>
 
 #include "face_type_enum.hh"
@@ -10,6 +11,9 @@
 namespace minimc {
 
     // CONSTRUCTOR
+
+    ScreenInfo::ScreenInfo(TextureType texture_type, int slot, FaceType face_type) :
+        texture_type(texture_type), slot(slot), face_type(face_type) {}
 
     Screen::Screen(Hotbar *hotbar) : hotbar_(hotbar) {}
 
@@ -44,8 +48,10 @@ namespace minimc {
     void Screen::override_face_with(const int index1, const int index2) {
         static int vertices_per_face = 6;
         for (int i = 0; i < vertices_per_face; ++i) {
-            vector_[index1 + i] = vector_[index2 + i];
+            vector_[index1 * vertices_per_face + i] = vector_[index2 * vertices_per_face + i];
         }
+
+        map_change_index_into(index2, index1);
     };
 
     void Screen::add_rectangle(float left_percent_bound, float width_percent, float down_percent_bound,
@@ -70,7 +76,7 @@ namespace minimc {
         }
     }
 
-    bool Screen::add_cube_item(const math::Vector3 &position, const float edge_size, int slot) {
+    void Screen::add_cube_item(const math::Vector3 &position, const float edge_size, int slot) {
         const float l = edge_size;
         // +x is right
         const float x = position[0];
@@ -82,36 +88,28 @@ namespace minimc {
         // Clock-wise order for triangle vertices for backface-culling
 
         // Front face (facing -Z)
-        hotbar_->slots[slot].screen_indexes[FRONT] = size_;
         add_face(math::Vector3{x, y, z}, math::Vector3{x, y + l, z}, math::Vector3{x + l, y + l, z},
                  math::Vector3{x + l, y, z}, HOTBAR_CUBE_ITEM, hotbar_->slots[slot].texture_indexes[FRONT]);
 
         // Back face (facing +Z)
-        hotbar_->slots[slot].screen_indexes[BACK] = size_;
         add_face(math::Vector3{x + l, y, z + l}, math::Vector3{x + l, y + l, z + l}, math::Vector3{x, y + l, z + l},
                  math::Vector3{x, y, z + l}, HOTBAR_CUBE_ITEM, hotbar_->slots[slot].texture_indexes[BACK]);
 
         // Left face (facing -X)
-        hotbar_->slots[slot].screen_indexes[LEFT] = size_;
         add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y + l, z + l}, math::Vector3{x, y + l, z},
                  math::Vector3{x, y, z}, HOTBAR_CUBE_ITEM, hotbar_->slots[slot].texture_indexes[LEFT]);
 
         // Right face (facing +X)
-        hotbar_->slots[slot].screen_indexes[RIGHT] = size_;
         add_face(math::Vector3{x + l, y, z}, math::Vector3{x + l, y + l, z}, math::Vector3{x + l, y + l, z + l},
                  math::Vector3{x + l, y, z + l}, HOTBAR_CUBE_ITEM, hotbar_->slots[slot].texture_indexes[RIGHT]);
 
         // Bottom face (facing -Y)
-        hotbar_->slots[slot].screen_indexes[BOTTOM] = size_;
         add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y, z}, math::Vector3{x + l, y, z},
                  math::Vector3{x + l, y, z + l}, HOTBAR_CUBE_ITEM, hotbar_->slots[slot].texture_indexes[BOTTOM]);
 
         // Top face (facing +Y)
-        hotbar_->slots[slot].screen_indexes[TOP] = size_;
         add_face(math::Vector3{x, y + l, z}, math::Vector3{x, y + l, z + l}, math::Vector3{x + l, y + l, z + l},
                  math::Vector3{x + l, y + l, z}, HOTBAR_CUBE_ITEM, hotbar_->slots[slot].texture_indexes[TOP]);
-
-        return true;
     }
 
     // GEOMETRY UPDATING
@@ -164,9 +162,32 @@ namespace minimc {
         size_ = 0;
     }
 
+    // INDEX MAP
+
+    void Screen::map_change_index_into(const int index1, const int index2) {
+        ScreenInfo screen_info1 = index_map_[index1];
+        ScreenInfo screen_info2 = index_map_[index2];
+
+        // Erase a few infos for the hotbar item overriden
+        if (screen_info2.texture_type == HOTBAR_FLAT_ITEM || screen_info2.texture_type == HOTBAR_CUBE_ITEM) {
+            hotbar_->slots[screen_info2.slot].screen_indexes[screen_info2.face_type] = -1;
+            hotbar_->slots[screen_info2.slot].texture_indexes[screen_info2.face_type] = -1;
+        }
+
+        // Change the screen index to the new index
+        if (screen_info1.texture_type == HOTBAR_FLAT_ITEM || screen_info1.texture_type == HOTBAR_CUBE_ITEM) {
+            hotbar_->slots[screen_info1.slot].screen_indexes[screen_info1.face_type] = index2;
+        }
+
+        index_map_.insert_or_assign(index2, screen_info1);
+        index_map_.erase(index1);
+    }
+
     // SCREEN
 
     void Screen::add_screen() {
+        index_map_[size_] = ScreenInfo(SCREEN, -1, NO_FACE);
+
         // add_face({-1, 1, 0}, {-1, -1, 0}, {1, -1, 0}, {1, 1, 0}, SCREEN);
         add_rectangle(0, 1, 0, 1, 0, SCREEN, -1);
     }
@@ -174,6 +195,8 @@ namespace minimc {
     // HOTBAR
 
     void Screen::add_hotbar(float aspect_ratio) {
+        index_map_[size_] = ScreenInfo(HOTBAR, -1, NO_FACE);
+
         // Aspect ratio of the hotbar texture
         const float hotbar_aspect_ratio = hotbar_->hotbar_texture->get_width() / hotbar_->hotbar_texture->get_height();
         // Percent of screen size from the bottom
@@ -190,6 +213,7 @@ namespace minimc {
 
     void Screen::add_hotbar_selection_slot(float aspect_ratio, unsigned int slot) {
         hotbar_id_ = size_;
+        index_map_[size_] = ScreenInfo(HOTBAR_SELECTION, -1, NO_FACE);
 
         add_rectangle(0, 0, 0, 0, 2, HOTBAR_SELECTION, 0);
         update_hotbar_selection_slot(aspect_ratio, slot);
@@ -247,14 +271,7 @@ namespace minimc {
     }
 
     void Screen::delete_hotbar_item_slot(unsigned int hotbar_slot) {
-        int number_of_faces_to_delete;
-        if (hotbar_->slots[hotbar_slot].is_block) {
-            number_of_faces_to_delete = 6;
-            hotbar_->slots[hotbar_slot].block = NO_BLOCK;
-        } else {
-            number_of_faces_to_delete = 1;
-            hotbar_->slots[hotbar_slot].item = NO_ITEM;
-        }
+        const int number_of_faces_to_delete = (hotbar_->slots[hotbar_slot].is_block ? 6 : 1);
 
         std::vector<int> last_indexes;
         for (int i = 0; i < number_of_faces_to_delete; i++) {
@@ -262,7 +279,8 @@ namespace minimc {
         }
 
         // Swap the lasts objects with the faces of the item (1 for flat item or 6 for cube item)
-        for (int &screen_index: hotbar_->slots[hotbar_slot].screen_indexes) {
+        for (int i = 0; i < number_of_faces_to_delete; i++) {
+            const int screen_index = hotbar_->slots[hotbar_slot].screen_indexes[i];
             for (auto last_index_iterator = last_indexes.begin(); last_index_iterator != last_indexes.end();
                  ++last_index_iterator) {
 
@@ -274,14 +292,24 @@ namespace minimc {
                 }
             }
 
-            screen_index = -1;
+            hotbar_->slots[hotbar_slot].screen_indexes[i] = -1;
         }
+
+        vector_.resize(vector_.size() - number_of_faces_to_delete * 6);
+        size_ = size_ - number_of_faces_to_delete;
+
+        // Reset values
+        hotbar_->slots[hotbar_slot].block = NO_BLOCK;
+        hotbar_->slots[hotbar_slot].item = NO_ITEM;
+        hotbar_->slots[hotbar_slot].is_block = false;
+        hotbar_->slots[hotbar_slot].number = 0;
     }
 
     // HOTBAR FLAT ITEM
 
     void Screen::add_hotbar_item_flat_slot(float aspect_ratio, unsigned int slot) {
         hotbar_->slots[slot].screen_indexes[0] = size_;
+        index_map_[size_] = ScreenInfo(HOTBAR_FLAT_ITEM, slot, FRONT);
 
         add_rectangle(0, 0, 0, 0, 3, HOTBAR_FLAT_ITEM, -1, true);
         update_hotbar_item_flat_slot(aspect_ratio, slot);
@@ -315,8 +343,10 @@ namespace minimc {
     // HOTBAR CUBE ITEM
 
     void Screen::add_hotbar_item_cube_slot(float aspect_ratio, unsigned int slot) {
-        (void) aspect_ratio;
-        (void) slot;
+        for (int i = 0; i < 6; i++) {
+            index_map_[size_ + i] = ScreenInfo(HOTBAR_FLAT_ITEM, slot, static_cast<FaceType>(i));
+            hotbar_->slots[slot].screen_indexes[static_cast<FaceType>(i)] = size_ + i;
+        }
 
         // Aspect ratio of the hotbar texture
         const float hotbar_aspect_ratio = hotbar_->hotbar_texture->get_width() / hotbar_->hotbar_texture->get_height();

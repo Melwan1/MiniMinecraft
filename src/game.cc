@@ -228,12 +228,17 @@ namespace minimc {
                 glfwSetWindowShouldClose(window, 1);
             }
 
+            // The window is not focused so no input should be tested
+            if (!mouse_.focused) {
+                return;
+            }
+
             // Unfocus window
-            else if (key == GLFW_KEY_TAB && mouse_.focused) {
+            if (key == GLFW_KEY_TAB) {
                 glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
                 mouse_.focused = false;
                 mouse_.first_mouse = true;
-            } else if (key == GLFW_KEY_F && mouse_.focused) {
+            } else if (key == GLFW_KEY_F) {
                 // Exit free crosshair mode
                 if (mouse_.free_crosshair) {
                     mouse_.free_crosshair = false;
@@ -265,6 +270,10 @@ namespace minimc {
 
                     // No need to update the crosshair
                 }
+            } else if (key == GLFW_KEY_Q) {
+
+                // Remove the hotbar item
+                update_hotbar_item_slot(selected_hotbar_slot_, NO_BLOCK, NO_ITEM, 0);
             } else {
                 unsigned int slot = 0;
                 for (int key_macro = GLFW_KEY_1; key_macro <= GLFW_KEY_9; key_macro++) {
@@ -384,12 +393,6 @@ namespace minimc {
         const bool item_changed = (block != NO_BLOCK ? hotbar_->slots[hotbar_slot].block != block
                                                      : hotbar_->slots[hotbar_slot].item != item);
 
-        // Update of the Hotbar class with the new information
-        hotbar_->slots[hotbar_slot].number = number;
-        hotbar_->slots[hotbar_slot].block = block;
-        hotbar_->slots[hotbar_slot].item = item;
-        hotbar_->slots[hotbar_slot].is_block = !flat_texture;
-
         // Used to put the front face texture of a block for the flat item
         // for (auto face_type: {FRONT, SIDE, ALL}) {
         //     if (block_texture_array_->get_texture_id_map().at(block_item).contains(face_type)) {
@@ -401,8 +404,7 @@ namespace minimc {
         // }
 
         // Changing the textures if the block changed at this slot
-        if (item_changed) {
-            std::cout << "ITEM CHANGED" << std::endl;
+        if (item_changed && block != NO_BLOCK && item != NO_ITEM) {
             for (int basic_face_type = 0; basic_face_type < (item == NO_ITEM ? 6 : 1); ++basic_face_type) {
                 FaceType alternative_face_type;
                 if (basic_face_type < 4) {
@@ -414,7 +416,6 @@ namespace minimc {
                     if (block_texture_array_->get_texture_id_map().at(block).contains(map_face_type)) {
                         hotbar_->slots[hotbar_slot].texture_indexes[basic_face_type] =
                                 block_texture_array_->get_texture_id_map().at(block).at(map_face_type);
-                        std::cout << block << "," << basic_face_type << std::endl;
                         break;
                     }
                 }
@@ -422,9 +423,15 @@ namespace minimc {
         }
 
         // Deleting the slot texture
-        if (number == 0) {
+        if (number == 0 && !slot_empty) {
             screen_->delete_hotbar_item_slot(hotbar_slot);
         } else {
+            // Update of the Hotbar class with the new information
+            hotbar_->slots[hotbar_slot].number = number;
+            hotbar_->slots[hotbar_slot].block = block;
+            hotbar_->slots[hotbar_slot].item = item;
+            hotbar_->slots[hotbar_slot].is_block = !flat_texture;
+
             // Adding the slot texture or updating the already existing one
             if (slot_empty) {
                 screen_->add_hotbar_item_slot(aspect_ratio_, hotbar_slot);
