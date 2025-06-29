@@ -72,6 +72,8 @@ namespace minimc {
         int loop();
 
     private:
+        GLFWmonitor *primary_monitor_;
+        const GLFWvidmode *video_mode_;
         GLFWwindow *window_;
 
         GLint window_width_ = 1920;

@@ -279,6 +279,16 @@ namespace minimc {
 
                 // Remove the hotbar item
                 update_hotbar_item_slot(selected_hotbar_slot_, NO_BLOCK, NO_ITEM, 0);
+            } else if (key == GLFW_KEY_F11) {
+
+                static bool fullscreen_mode = false;
+                if (!fullscreen_mode) {
+                    glfwSetWindowMonitor(window, primary_monitor_, 0, 0, video_mode_->width, video_mode_->height,
+                                         video_mode_->refreshRate);
+                } else {
+                    glfwSetWindowMonitor(window, nullptr, 0, 0, window_width_, window_height_, GLFW_DONT_CARE);
+                }
+                fullscreen_mode = !fullscreen_mode;
             } else {
                 unsigned int slot = 0;
                 for (int key_macro = GLFW_KEY_1; key_macro <= GLFW_KEY_9; key_macro++) {
@@ -462,14 +472,14 @@ namespace minimc {
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
         // Get monitor dimensions
-        GLFWmonitor *primaryMonitor = glfwGetPrimaryMonitor();
-        const GLFWvidmode *mode = glfwGetVideoMode(primaryMonitor);
+        primary_monitor_ = glfwGetPrimaryMonitor();
+        video_mode_ = glfwGetVideoMode(primary_monitor_);
 
         // For Fullscreen
-        // window_ = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primaryMonitor, nullptr);
+        // window_ = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primary_monitor_, nullptr);
 
-        window_width_ = mode->width;
-        window_height_ = mode->height;
+        window_width_ = video_mode_->width;
+        window_height_ = video_mode_->height;
 
         window_ = glfwCreateWindow(window_width_, window_height_, "GLFW Window - MiniMC", nullptr, nullptr);
 
