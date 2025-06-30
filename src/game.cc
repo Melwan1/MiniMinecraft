@@ -152,12 +152,13 @@ namespace minimc {
                     // global_mouse_.first_mouse = true;
 
                     // Delete a blocks
-                    const math::Vector3 selected_block = selected_block_face_;
-                    if (cubes_->remove_cube_at(selected_block)) {
-                        render_vertices_ = cubes_->get_vector();
-                        update_render_vao();
+                    if (instant_break_mode_) {
+                        if (cubes_->remove_cube_at(selected_block_face_)) {
+                            render_vertices_ = cubes_->get_vector();
+                            update_render_vao();
 
-                        std::cout << "Removed block" << std::endl;
+                            std::cout << "Removed block" << std::endl;
+                        }
                     }
                 }
                 // Window is not focused -> mouse will not be visible and game "resumed"
@@ -270,9 +271,11 @@ namespace minimc {
                     // No need to update the crosshair
                 }
             } else if (key == GLFW_KEY_Q) {
-
                 // Remove the hotbar item
                 update_hotbar_item_slot(selected_hotbar_slot_, NO_BLOCK, NO_ITEM, 0);
+            } else if (key == GLFW_KEY_I) {
+                // Toggle instant_break_mode
+                instant_break_mode_ = !instant_break_mode_;
             } else if (key == GLFW_KEY_F11) {
 
                 static bool fullscreen_mode = false;
@@ -369,10 +372,19 @@ namespace minimc {
         glUniform4fv(uniform_locations_["selected_block_face"], 1, block_face);
     }
 
-    void Game::update_block_destroy_state(const int block_destroy_state) {
+    void Game::update_block_destroy_stage(const int block_destroy_state) {
+        static int last_stage = -10001000;
+
+        if (last_stage == block_destroy_state) {
+            return;
+        }
+
+        last_stage = block_destroy_state;
+
+
         render_program_->use();
 
-        glUniform1i(uniform_locations_["block_destroy_state"], block_destroy_state);
+        glUniform1i(uniform_locations_["block_destroy_stage"], block_destroy_state);
     }
 
     void Game::update_fbo_window_size() const {
@@ -458,22 +470,93 @@ namespace minimc {
         }
     }
 
-    void Game::update_destroy_block_animation(math::Vector4 selected_block_face) {
-        // Destroy block animation
+    void Game::update_destroy_block_animation() {
+        // No need for destroy block animation if the destroying of blocks is instant
+        if (instant_break_mode_) {
+            return;
+        }
 
-        static bool first_hit = false;
+        render_program_->use();
+
+        static bool block_hit = false;
         static math::Vector3 last_block_hit;
+        static int loop_i = 0;
 
-        // Block is clicked
+        static constexpr int coyote_loop_length = 30;
+        static constexpr int block_destroying_default_loop_length = 60;
+
+        // Block is left-clicked
         if (glfwGetMouseButton(window_, GLFW_MOUSE_BUTTON_1) == GLFW_PRESS) {
-            if (first_hit && math::Vector3(selected_block_face) != last_block_hit) {
-                first_hit = false;
+
+            // Block clicked but no longer selected
+            if (block_hit && math::Vector3(selected_block_face_) != last_block_hit) {
+                block_hit = false;
+            }
+
+            // No cube clicked
+            auto cube_clicked_info = cubes_->get_cube_info(selected_block_face_);
+            if (!cube_clicked_info.has_value()) {
+                block_hit = false;
+                update_block_destroy_stage(-1);
                 return;
             }
 
-            if (!first_hit) {
-                first_hit = true;
+            // Block hit for the first time
+            if (!block_hit) {
+                loop_i = 0;
+                last_block_hit = selected_block_face_;
+                block_hit = true;
             }
+
+            ++loop_i;
+
+            int stage = loop_i * 10 / block_destroying_default_loop_length;
+
+            // Block is destroyed
+            if (stage >= 10) {
+                block_hit = false;
+                update_block_destroy_stage(-1);
+
+                // Actually delete the block
+                if (cubes_->remove_cube_at(selected_block_face_)) {
+                    render_vertices_ = cubes_->get_vector();
+                    update_render_vao();
+
+                    std::cout << "Removed block" << std::endl;
+                }
+            }
+            // Update the block animation stage
+            else {
+                update_block_destroy_stage(
+                        block_texture_array_->get_texture_id(("destroy_stage_" + std::to_string(stage))));
+            }
+        } else {
+            // No block hit so nothing to do
+            if (!block_hit) {
+                return;
+            }
+
+            // Block no longer selected
+            if (math::Vector3(selected_block_face_) != last_block_hit) {
+                block_hit = false;
+                update_block_destroy_stage(-1);
+                return;
+            }
+
+            loop_i = loop_i - block_destroying_default_loop_length / coyote_loop_length;
+            loop_i = std::clamp(loop_i, -1, block_destroying_default_loop_length);
+
+            if (loop_i < 0) {
+                update_block_destroy_stage(-1);
+                return;
+            }
+
+            int stage = loop_i * 10 / block_destroying_default_loop_length;
+            update_block_destroy_stage(stage);
+
+            // Decrease the destroy stage of the block
+            update_block_destroy_stage(
+                    block_texture_array_->get_texture_id(("destroy_stage_" + std::to_string(stage))));
         }
     }
 
@@ -899,18 +982,18 @@ namespace minimc {
         init_textures();
 
         // Generate cubes
-        // cubes_ = Cube::make_unique(block_texture_array_.get());
-        // cubes_->add_test_world();
-        // render_vertices_ = cubes_->get_vector();
+        cubes_ = Cube::make_unique(block_texture_array_.get());
+        cubes_->add_test_world();
+        render_vertices_ = cubes_->get_vector();
 
         // Initialize the cameras
         render_camera_ =
                 Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
 
-        WorldGenerator world_generator = SuperFlatWorldGenerator(
-                block_texture_array_.get(),
-                {static_cast<int>(render_camera_->origin[0]), static_cast<int>(render_camera_->origin[2])}, 2);
-        render_vertices_ = world_generator.generate_vertices();
+        // WorldGenerator world_generator = SuperFlatWorldGenerator(
+        //         block_texture_array_.get(),
+        //         {static_cast<int>(render_camera_->origin[0]), static_cast<int>(render_camera_->origin[2])}, 2);
+        // render_vertices_ = world_generator.generate_vertices();
 
         screen_camera_ =
                 Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
@@ -939,6 +1022,9 @@ namespace minimc {
         update_view(screen_camera_.get(), true);
         update_projection(render_camera_.get());
         update_projection(screen_camera_.get());
+
+        // Initialize the block destroy stage
+        update_block_destroy_stage(-1);
     }
 
     std::unique_ptr<Game> Game::make_unique() { return std::make_unique<Game>(); }
@@ -1000,6 +1086,7 @@ namespace minimc {
             } else {
                 update_selected_block_face(math::Vector4{0, 0, 0, -1}.to_array());
             }
+            update_destroy_block_animation();
 
             // Bind default framebuffer in case of error and render to screen the previous texture
             glClearColor(0.0f, 0.0f, 0.0f, 0.0f);

@@ -43,10 +43,10 @@ namespace minimc {
         void update_fbo_window_size() const;
 
         void update_selected_block_face(const float block_face[4]);
-        void update_block_destroy_state(int block_destroy_state);
+        void update_block_destroy_stage(int block_destroy_state);
         void update_view(const Camera *camera, bool force = false) const;
         void update_projection(Camera *camera);
-        void update_destroy_block_animation(math::Vector4 selected_block_face);
+        void update_destroy_block_animation();
         void update_cube_rotation_animation();
 
         void update_hotbar_selected_slot(unsigned int hotbar_slot);
@@ -113,5 +113,7 @@ namespace minimc {
         GLuint screen_vao_, screen_vbo_;
 
         GLuint fbo_, fbo_texture_id_, fbo_depth_id_, fbo_picking_id_;
+
+        bool instant_break_mode_ = false;
     };
 } // namespace minimc

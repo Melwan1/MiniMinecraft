@@ -21,22 +21,23 @@ void main() {
     }
 
     // Apply textures on top of the selected cube
-    if (vec4(cube_pos, object_face_type) == selected_block_face) {
-
-        vec4 overlay_color;
-        if (block_destroy_stage != -1)
-        {
-            overlay_color = texture(selected_block_texture, uv) * texture(block_texture, vec3(uv, block_destroy_stage));
-        } else
-        {
-            overlay_color = texture(selected_block_texture, uv);
+    if (cube_pos == selected_block_face.rgb) {
+        if (block_destroy_stage != -1) {
+            block_color = block_color * texture(block_texture, vec3(uv, block_destroy_stage));
         }
 
-        if (distance(overlay_color, vec4(0, 0, 0, 1)) <= 0.1)
+        // Apply textures on top of the selected cube face
+        if (object_face_type ==  selected_block_face.a)
         {
-            output_color = block_color;
-        } else {
-            output_color = overlay_color;
+            vec4 overlay_color = texture(selected_block_texture, uv);
+
+            // Create the alpha for the overlay texture
+            if (distance(overlay_color, vec4(0, 0, 0, 1)) <= 0.1)
+            {
+                output_color = block_color;
+            } else {
+                output_color = overlay_color;
+            }
         }
 
     } else {

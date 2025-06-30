@@ -5,6 +5,7 @@
 
 #include <objects/cube_info.hh>
 #include <objects/face_type_enum.hh>
+#include <vector>
 
 namespace minimc {
 
