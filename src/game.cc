@@ -926,8 +926,11 @@ namespace minimc {
             update_animation();
 
             glEnable(GL_CULL_FACE);
-            // Disable alpha blending
-            glDisable(GL_BLEND);
+            // Enable alpha blending
+            glEnable(GL_BLEND);
+            glBlendFunci(0, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA); // GL_COLOR_ATTACHMENT0
+            // disable alpha blending for picking buffer
+            glDisablei(GL_BLEND, 1); // GL_COLOR_ATTACHMENT1
 
             glBindVertexArray(render_vao_);
             bind_render_program_textures();
