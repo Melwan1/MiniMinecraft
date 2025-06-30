@@ -6,6 +6,7 @@
 #include <objects/cube_info.hh>
 #include <objects/face_type_enum.hh>
 #include <vector>
+#include <world/world_generator.hh>
 
 namespace minimc {
 
@@ -18,6 +19,7 @@ namespace minimc {
 
         const map_type &get_cubes() const;
         void add_cube(int x, int y, int z, BlockType block_type);
+        void add_cube_next_to(int x, int y, int z, BlockType block_type, FaceType face_type);
         void remove_cube(int x, int y, int z);
 
         static int get_u_column(FaceType face_type);

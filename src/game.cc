@@ -982,18 +982,18 @@ namespace minimc {
         init_textures();
 
         // Generate cubes
-        cubes_ = Cube::make_unique(block_texture_array_.get());
-        cubes_->add_test_world();
-        render_vertices_ = cubes_->get_vector();
+        // cubes_ = Cube::make_unique(block_texture_array_.get());
+        // cubes_->add_test_world();
+        // render_vertices_ = cubes_->get_vector();
 
         // Initialize the cameras
         render_camera_ =
                 Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
 
-        // WorldGenerator world_generator = SuperFlatWorldGenerator(
-        //         block_texture_array_.get(),
-        //         {static_cast<int>(render_camera_->origin[0]), static_cast<int>(render_camera_->origin[2])}, 2);
-        // render_vertices_ = world_generator.generate_vertices();
+        WorldGenerator world_generator = SuperFlatWorldGenerator(
+                block_texture_array_.get(),
+                {static_cast<int>(render_camera_->origin[0]), static_cast<int>(render_camera_->origin[2])}, 2);
+        render_vertices_ = world_generator.generate_vertices();
 
         screen_camera_ =
                 Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});

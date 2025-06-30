@@ -85,18 +85,22 @@ namespace minimc {
                             }
                         }
                     }
-                    std::vector<int> face_index_vector = {0, 3, 2, 3, 2, 1};
-                    for (auto face_index: face_index_vector) {
+                    std::vector<int> face_index_vector = {0, 3, 2, 2, 1, 0};
+                    // std::vector<int> u_vector = {1, 1, 0, 0, 0, 1};
+                    // std::vector<int> v_vector = {0, 1, 1, 1, 0, 0};
+
+                    std::vector<int> u_vector = {0, 0, 1, 1, 1, 0};
+                    std::vector<int> v_vector = {1, 0, 0, 0, 1, 1};
+                    for (int i = 0; i < 6; i++) {
                         vertices.emplace_back(
-                                std::get<0>(cube_points_positions_map.at(face_type).at(face_index)) + cube_info.x,
-                                std::get<1>(cube_points_positions_map.at(face_type).at(face_index)) + cube_info.y,
-                                std::get<2>(cube_points_positions_map.at(face_type).at(face_index)) + cube_info.z,
+                                std::get<0>(cube_points_positions_map.at(face_type).at(face_index_vector[i])) +
+                                        cube_info.x,
+                                std::get<1>(cube_points_positions_map.at(face_type).at(face_index_vector[i])) +
+                                        cube_info.y,
+                                std::get<2>(cube_points_positions_map.at(face_type).at(face_index_vector[i])) +
+                                        cube_info.z,
                                 std::get<0>(cube_position), std::get<1>(cube_position), std::get<2>(cube_position),
-                                get_value_at_tuple_index(cube_points_positions_map.at(face_type).at(face_index),
-                                                         Chunk::get_u_column(face_type)),
-                                get_value_at_tuple_index(cube_points_positions_map.at(face_type).at(face_index),
-                                                         Chunk::get_v_column(face_type)),
-                                texture_index, face_type);
+                                u_vector[i], v_vector[i], texture_index, face_type);
                     }
                 }
             }

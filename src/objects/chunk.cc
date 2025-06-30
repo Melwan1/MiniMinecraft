@@ -21,6 +21,14 @@ namespace minimc {
         }
     }
 
+    void Chunk::add_cube_next_to(int x, int y, int z, BlockType block_type, FaceType face_type) {
+        static std::map<FaceType, std::tuple<int, int, int>> map = {
+                {FaceType::FRONT, {0, 0, -1}}, {FaceType::BACK, {0, 0, 1}},    {FaceType::LEFT, {-1, 0, 0}},
+                {FaceType::RIGHT, {1, 0, 0}},  {FaceType::BOTTOM, {0, -1, 0}}, {FaceType::TOP, {0, 1, 0}}};
+        add_cube(x + std::get<0>(map[face_type]), y + std::get<1>(map[face_type]), z + std::get<2>(map[face_type]),
+                 block_type);
+    }
+
     void Chunk::remove_cube(int x, int y, int z) {
         cubes_.erase({x, y, z});
         // check if neighbors have removed faces and add them
@@ -74,7 +82,7 @@ namespace minimc {
         map[FaceType::BACK] = {{1, 0, 1}, {0, 0, 1}, {0, 1, 1}, {1, 1, 1}};
         map[FaceType::LEFT] = {{0, 0, 1}, {0, 0, 0}, {0, 1, 0}, {0, 1, 1}};
         map[FaceType::TOP] = {{0, 1, 0}, {1, 1, 0}, {1, 1, 1}, {0, 1, 1}};
-        map[FaceType::BOTTOM] = {{0, 0, 0}, {1, 0, 0}, {1, 0, 1}, {0, 0, 1}};
+        map[FaceType::BOTTOM] = {{0, 0, 1}, {1, 0, 1}, {1, 0, 0}, {0, 0, 0}};
         return map;
     }
 
