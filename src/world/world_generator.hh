@@ -20,6 +20,7 @@ namespace minimc {
                        std::pair<int, int> player_position, int render_distance);
         const std::map<std::pair<int, int>, Chunk> &generate_chunks() const;
         const std::vector<Vertex> generate_vertices() const;
+        static const std::vector<FaceType> get_face_alternatives(FaceType face_type);
 
     private:
         std::map<std::pair<int, int>, Chunk> chunks_;

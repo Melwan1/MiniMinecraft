@@ -4,8 +4,8 @@
 #include <memory>
 #include <vector>
 
-#include "objects/face_type_enum.hh"
 #include "hotbar.hh"
+#include "objects/face_type_enum.hh"
 #include "screen_vertex.hh"
 
 #include "math/vector.hh"

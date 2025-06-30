@@ -34,15 +34,45 @@ namespace minimc {
 
     const std::map<std::pair<int, int>, Chunk> &WorldGenerator::generate_chunks() const { return chunks_; }
 
+    const std::vector<FaceType> WorldGenerator::get_face_alternatives(FaceType face_type) {
+        switch (face_type) {
+            case FaceType::FRONT:
+            case FaceType::BACK:
+            case FaceType::LEFT:
+            case FaceType::RIGHT:
+                return {FaceType::ALL, FaceType::SIDE};
+            case FaceType::TOP:
+            case FaceType::BOTTOM:
+                return {FaceType::ALL, FaceType::SWITCH};
+            default:
+                return {};
+        }
+    }
+
     const std::vector<Vertex> WorldGenerator::generate_vertices() const {
+
         const Chunk::cube_points_positions_map_type cube_points_positions_map = Chunk::get_cube_points_positions();
         std::vector<Vertex> vertices;
         for (const auto &[position, chunk]: chunks_) {
             for (const auto &[cube_position, cube_info]: chunk.get_cubes()) {
                 // add every face. For every face, add every point in that face
                 for (FaceType face_type: cube_info.faces) {
-                    int texture_index =
-                            texture_array_->get_block_texture_id_map().at(cube_info.block_name).at(face_type);
+                    int texture_index = 0;
+                    if (texture_array_->get_block_texture_id_map().at(cube_info.block_name).contains(face_type)) {
+                        texture_index =
+                                texture_array_->get_block_texture_id_map().at(cube_info.block_name).at(face_type);
+                    } else {
+                        for (const FaceType alternative: get_face_alternatives(face_type)) {
+                            if (texture_array_->get_block_texture_id_map()
+                                        .at(cube_info.block_name)
+                                        .contains(alternative)) {
+                                texture_index = texture_array_->get_block_texture_id_map()
+                                                        .at(cube_info.block_name)
+                                                        .at(alternative);
+                            }
+                        }
+                    }
+                    texture_array_->get_block_texture_id_map().at(cube_info.block_name).at(face_type);
                     std::vector<std::tuple<int, int, int>> face_positions;
                     for (const auto &cube_face_position: cube_points_positions_map.at(face_type)) {
                         face_positions.emplace_back(std::make_tuple(std::get<0>(cube_face_position) + cube_info.x,
