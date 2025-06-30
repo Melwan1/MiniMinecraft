@@ -168,6 +168,7 @@ namespace minimc {
 
     void Screen::reset() {
         vector_.clear();
+        index_map_.clear();
         size_ = 0;
     }
 
@@ -186,6 +187,10 @@ namespace minimc {
         // Change the screen index to the new index
         if (screen_info1.texture_type == HOTBAR_FLAT_ITEM || screen_info1.texture_type == HOTBAR_CUBE_ITEM) {
             hotbar_->slots[screen_info1.slot].screen_indexes[screen_info1.face_type] = index2;
+        } else if (screen_info1.texture_type == CROSSHAIR) {
+            crosshair_index_ = index2;
+        } else if (screen_info1.texture_type == HOTBAR) {
+            hotbar_selection_index_ = index2;
         }
 
         index_map_.insert_or_assign(index2, screen_info1);
@@ -219,7 +224,7 @@ namespace minimc {
     // HOTBAR SELECTION
 
     void Screen::add_hotbar_selection_slot(unsigned int slot) {
-        hotbar_id_ = size_;
+        hotbar_selection_index_ = size_;
         index_map_[size_] = ScreenInfo(HOTBAR_SELECTION, -1, NO_FACE);
 
         add_rectangle(0, 0, 0, 0, hotbar_selection_layer, HOTBAR_SELECTION, 0);
@@ -238,7 +243,7 @@ namespace minimc {
         update_rectangle((1 - width_percent_of_hotbar) / 2.0f +
                                  (width_percent_of_hotbar / 9.0f * 0.99f) * static_cast<float>(slot),
                          width_selected, down_percent_bound_of_hotbar, height_percent, hotbar_selection_layer,
-                         hotbar_id_ * 6, -1);
+                         hotbar_selection_index_ * 6, -1);
     }
 
     // HOTBAR ITEM
@@ -374,8 +379,8 @@ namespace minimc {
     // CROSSHAIR
 
     void Screen::add_crosshair(int window_width, int window_height, float last_x, float last_y) {
-
-        crosshair_id_ = size_;
+        crosshair_index_ = size_;
+        index_map_[size_] = ScreenInfo(CROSSHAIR, -1, NO_FACE);
 
         add_rectangle(0, 0, 0, 0, 5, CROSSHAIR, 0);
         update_crosshair(window_width, window_height, last_x, last_y);
@@ -401,7 +406,7 @@ namespace minimc {
         const float x_percent = static_cast<float>(x) / window_width_float - width / 2;
         const float y_percent = static_cast<float>(y) / window_height_float - height / 2;
 
-        update_rectangle(x_percent, width, y_percent, height, crosshair_layer, crosshair_id_ * 6, -1);
+        update_rectangle(x_percent, width, y_percent, height, crosshair_layer, crosshair_index_ * 6, -1);
     }
 
     void Screen::update_ratio(const float aspect_ratio) { aspect_ratio_ = aspect_ratio; }

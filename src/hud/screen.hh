@@ -4,11 +4,11 @@
 #include <memory>
 #include <vector>
 
-#include "../objects/face_type_enum.hh"
+#include "objects/face_type_enum.hh"
 #include "hotbar.hh"
 #include "screen_vertex.hh"
 
-#include "../math/vector.hh"
+#include "math/vector.hh"
 
 namespace minimc {
     struct ScreenInfo {
@@ -86,8 +86,8 @@ namespace minimc {
         std::vector<ScreenVertex> vector_ = std::vector<ScreenVertex>();
         std::map<int, ScreenInfo> index_map_;
         int size_ = 0;
-        int hotbar_id_;
-        int crosshair_id_;
+        int hotbar_selection_index_;
+        int crosshair_index_;
 
         // Const values
 
