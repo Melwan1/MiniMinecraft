@@ -121,7 +121,7 @@ void main() {
         vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
 
         vec4 text_color = renderText(screen_pos, 50, 50, 10);
-        //
+        // OLD CROSSHAIR CODE
         //        if (max(pixel_x, pixel_y) <= 8 && (pixel_x <= 1 || pixel_y <= 1))
         //        {
         //            cursor_color = vec4(0.5, 0.5, 0.5, 0);

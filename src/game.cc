@@ -364,12 +364,15 @@ namespace minimc {
     void Game::update_selected_block_face(const float block_face[4]) {
         render_program_->use();
 
-        selected_block_face_[0] = block_face[0];
-        selected_block_face_[1] = block_face[1];
-        selected_block_face_[2] = block_face[2];
-        selected_block_face_[3] = block_face[3];
+        selected_block_face_ = {block_face[0], block_face[1], block_face[2], block_face[3]};
 
         glUniform4fv(uniform_locations_["selected_block_face"], 1, block_face);
+    }
+
+    void Game::update_block_destroy_state(const int block_destroy_state) {
+        render_program_->use();
+
+        glUniform1i(uniform_locations_["block_destroy_state"], block_destroy_state);
     }
 
     void Game::update_fbo_window_size() const {
@@ -455,7 +458,27 @@ namespace minimc {
         }
     }
 
-    void Game::update_animation() {
+    void Game::update_destroy_block_animation(math::Vector4 selected_block_face) {
+        // Destroy block animation
+
+        static bool first_hit = false;
+        static math::Vector3 last_block_hit;
+
+        // Block is clicked
+        if (glfwGetMouseButton(window_, GLFW_MOUSE_BUTTON_1) == GLFW_PRESS) {
+            if (first_hit && math::Vector3(selected_block_face) != last_block_hit) {
+                first_hit = false;
+                return;
+            }
+
+            if (!first_hit) {
+                first_hit = true;
+            }
+        }
+    }
+
+    void Game::update_cube_rotation_animation() {
+        // Cube rotation animation
         screen_program_->use();
 
         static math::Matrix4 initial_rotation = math::x_rotation(math::to_rad(45)) * math::z_rotation(math::to_rad(45));
@@ -618,9 +641,9 @@ namespace minimc {
 
     void Game::init_uniform_locations() {
         // Render program uniforms
-        static std::vector<std::string> render_program_uniforms = {"selected_block_face", "projection_matrix",
+        static std::vector<std::string> render_program_uniforms = {"selected_block_face",     "projection_matrix",
                                                                    "model_projection_matrix", "block_texture",
-                                                                   "selected_block_texture"};
+                                                                   "selected_block_texture",  "block_destroy_stage"};
         for (const std::string &uniform_name: render_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(render_program_->get_id(), uniform_name.c_str());
         }
@@ -931,7 +954,7 @@ namespace minimc {
 
             process_constant_movement_input(window_, render_camera_.get());
             process_constant_movement_input(window_, screen_camera_.get());
-            update_animation();
+            update_cube_rotation_animation();
 
             glEnable(GL_CULL_FACE);
             // Enable alpha blending
@@ -972,7 +995,7 @@ namespace minimc {
             // Can't interact with blocks too far away from the camera
             float depth_value = 0.0f;
             glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);
-            if (depth_value < 0.73) {
+            if (depth_value < 0.69) {
                 update_selected_block_face(pixel_block_face);
             } else {
                 update_selected_block_face(math::Vector4{0, 0, 0, -1}.to_array());

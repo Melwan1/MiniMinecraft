@@ -3,6 +3,7 @@
 uniform sampler2DArray block_texture;
 uniform sampler2D selected_block_texture;
 uniform vec4 selected_block_face;
+uniform int block_destroy_stage;
 
 in vec2 uv;
 flat in vec3 cube_pos;
@@ -19,8 +20,17 @@ void main() {
         block_color.a = 0;
     }
 
+    // Apply textures on top of the selected cube
     if (vec4(cube_pos, object_face_type) == selected_block_face) {
-        vec4 overlay_color = texture(selected_block_texture, uv);
+
+        vec4 overlay_color;
+        if (block_destroy_stage != -1)
+        {
+            overlay_color = texture(selected_block_texture, uv) * texture(block_texture, vec3(uv, block_destroy_stage));
+        } else
+        {
+            overlay_color = texture(selected_block_texture, uv);
+        }
 
         if (distance(overlay_color, vec4(0, 0, 0, 1)) <= 0.1)
         {

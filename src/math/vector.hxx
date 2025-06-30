@@ -175,6 +175,16 @@ namespace minimc::math {
         return result;
     }
 
+    template<typename ElementType, unsigned size>
+    bool Vector<ElementType, size>::operator==(const minimc::math::Vector<ElementType, size> &vector) const {
+        for (unsigned index = 0; index < size; index++) {
+            if (elements_[index] != vector[index]) {
+                return false;
+            }
+        }
+        return true;
+    }
+
 } // namespace minimc::math
 
 template<typename ElementType, unsigned size>

@@ -43,9 +43,11 @@ namespace minimc {
         void update_fbo_window_size() const;
 
         void update_selected_block_face(const float block_face[4]);
+        void update_block_destroy_state(int block_destroy_state);
         void update_view(const Camera *camera, bool force = false) const;
         void update_projection(Camera *camera);
-        void update_animation();
+        void update_destroy_block_animation(math::Vector4 selected_block_face);
+        void update_cube_rotation_animation();
 
         void update_hotbar_selected_slot(unsigned int hotbar_slot);
         void update_hotbar_item_slot(unsigned int hotbar_slot, BlockType block, ItemType item, int number);

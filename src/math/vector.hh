@@ -41,6 +41,8 @@ namespace minimc::math {
         double norm() const;
         ElementType squared_norm() const;
 
+        bool operator==(const minimc::math::Vector<ElementType, size> &vector) const;
+
         static ElementType &get_element_base();
 
     private:
