@@ -1,7 +1,5 @@
 #version 410 core
 
-layout (location = 0) out vec4 output_color;
-
 uniform sampler2D screen_texture;
 uniform sampler2D hotbar_texture;
 uniform sampler2D hotbar_selection_texture;
@@ -14,6 +12,8 @@ uniform int window_height;
 in vec2 uv;
 flat in int texture_enum;
 flat in int texture_index;
+
+layout (location = 0) out vec4 output_color;
 
 int CHAR_WIDTH = 5;
 int CHAR_HEIGHT = 7;

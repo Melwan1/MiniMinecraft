@@ -10,12 +10,12 @@
 #include "shader.hh"
 #include "vertex.hh"
 
+#include "hud/screen.hh"
 #include "math/matrix.hh"
 #include "math/transform.hh"
 #include "objects/cube.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
-#include "ui/screen.hh"
 
 namespace minimc {
 
@@ -109,8 +109,10 @@ namespace minimc {
         float y_offset = static_cast<float>(mouse_.last_y - y);
 
         if (mouse_.free_crosshair) {
-            mouse_.last_x = std::ranges::clamp(x, 4.0, window_width_ - 4.0);
-            mouse_.last_y = std::ranges::clamp(y, 4.0, window_height_ - 4.0);
+            static double pixel_border = 5;
+
+            mouse_.last_x = std::ranges::clamp(x, pixel_border, window_width_ - pixel_border);
+            mouse_.last_y = std::ranges::clamp(y, pixel_border, window_height_ - pixel_border);
 
             glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
 
@@ -641,7 +643,7 @@ namespace minimc {
         block_texture_array_->load_directory("textures/blocks/");
         block_texture_array_->load_directory("textures/items/");
 
-        texture_manager_ = TextureManager::make_unique("textures/ui/");
+        texture_manager_ = TextureManager::make_unique("textures/hud/");
 
         bind_render_program_textures();
         bind_screen_program_textures();

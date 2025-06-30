@@ -6,14 +6,14 @@
 #include <vector>
 
 #include "camera.hh"
+#include "hud/hotbar.hh"
+#include "hud/screen.hh"
+#include "hud/screen_vertex.hh"
 #include "mouse.hh"
 #include "objects/cube.hh"
 #include "program.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
-#include "ui/hotbar.hh"
-#include "ui/screen.hh"
-#include "ui/screen_vertex.hh"
 #include "vertex.hh"
 
 namespace minimc {

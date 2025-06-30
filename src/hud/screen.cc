@@ -26,26 +26,22 @@ namespace minimc {
     // GEOMETRY ADDING
 
     void Screen::add_point(const float x, const float y, const float z, const float u, const float v,
-                           const TextureType texture_type, const int item_texture_index, float center_x, float center_y,
-                           float center_z) {
-        vector_.emplace_back(x, y, z, u, v, texture_type, item_texture_index, center_x, center_y, center_z);
+                           const TextureType texture_type, const int item_texture_index, math::Vector3 center) {
+        vector_.emplace_back(x, y, z, u, v, texture_type, item_texture_index, center[0], center[1], center[2]);
     }
 
     void Screen::add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
                           math::Vector3 center, TextureType texture_type, int item_texture_index) {
-        float cx = center[0];
-        float cy = center[1];
-        float cz = center[2];
 
         // Upper-left triangle |/
-        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type, item_texture_index, cx, cy, cz);
-        add_point(point2[0], point2[1], point2[2], 0.0f, 0.0f, texture_type, item_texture_index, cx, cy, cz);
-        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type, item_texture_index, cx, cy, cz);
+        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type, item_texture_index, center);
+        add_point(point2[0], point2[1], point2[2], 0.0f, 0.0f, texture_type, item_texture_index, center);
+        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type, item_texture_index, center);
 
         // Lower-right triangle /|
-        add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_type, item_texture_index, cx, cy, cz);
-        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type, item_texture_index, cx, cy, cz);
-        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type, item_texture_index, cx, cy, cz);
+        add_point(point4[0], point4[1], point4[2], 1.0f, 1.0f, texture_type, item_texture_index, center);
+        add_point(point3[0], point3[1], point3[2], 1.0f, 0.0f, texture_type, item_texture_index, center);
+        add_point(point1[0], point1[1], point1[2], 0.0f, 1.0f, texture_type, item_texture_index, center);
 
         size_++;
     }

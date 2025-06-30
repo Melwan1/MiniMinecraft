@@ -2,7 +2,7 @@
 
 #include <map>
 
-#include "../ui/item_type_enum.hh"
+#include "../hud/item_type_enum.hh"
 #include "objects/block_type_enum.hh"
 #include "objects/face_type_enum.hh"
 

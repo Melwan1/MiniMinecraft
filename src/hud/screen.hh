@@ -32,7 +32,7 @@ namespace minimc {
 
         // GEOMETRY ADDING
         void add_point(float x, float y, float z, float u, float v, TextureType texture_type, int item_texture_index,
-                       float center_x, float center_y, float center_z);
+                       math::Vector3 center);
         void add_face(math::Vector3 point1, math::Vector3 point2, math::Vector3 point3, math::Vector3 point4,
                       math::Vector3 center, TextureType texture_type, int item_texture_index);
         void override_face_with(int index1, int index2);
