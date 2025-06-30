@@ -6,5 +6,4 @@ target_sources(libmc PRIVATE
         face_type_enum.hh
 
         chunk.cc chunk.hh
-        world_generator.cc world_generator.hh
 )

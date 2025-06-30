@@ -56,8 +56,6 @@ namespace minimc {
 
         return texture_id;
     }
-    GLuint TextureManager::get_selected_block_texture_id() {
-        return get_texture_id(selected_block_texture_name_);
-    }
+    GLuint TextureManager::get_selected_block_texture_id() { return get_texture_id(selected_block_texture_name_); }
 
 } // namespace minimc

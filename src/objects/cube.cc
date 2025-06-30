@@ -61,7 +61,7 @@ namespace minimc {
     bool Cube::add_cube_at(const math::Vector3 &position, const float edge_size, const BlockType cube_type) {
         position_ = position;
 
-        if (!insert_cube_info(position, CubeInfo(edge_size, cube_type))) {
+        if (!insert_cube_info(position, CubeInfo2(edge_size, cube_type))) {
             return false;
         }
 
@@ -75,7 +75,7 @@ namespace minimc {
 
         // Clock-wise order for triangle vertices for backface-culling
 
-        std::optional<CubeInfo> neighbour_cube_info;
+        std::optional<CubeInfo2> neighbour_cube_info;
         math::Vector3 neighbour_cube_position;
 
         // Front face (facing -Z)
@@ -154,7 +154,7 @@ namespace minimc {
             return false;
         }
 
-        std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
+        std::optional<CubeInfo2> cube_info = get_cube_info(cube_position);
 
         if (!cube_info.has_value()) {
             std::cerr << "Cannot find cube info" << std::endl;
@@ -173,7 +173,7 @@ namespace minimc {
 
         // Clock-wise order for triangle vertices for backface-culling
 
-        std::optional<CubeInfo> neighbour_cube_info;
+        std::optional<CubeInfo2> neighbour_cube_info;
         math::Vector3 neighbour_cube_position;
         BlockType neighbour_cube_type;
 
@@ -264,7 +264,7 @@ namespace minimc {
         math::Vector3 cube_position = selected_cube_face;
         const FaceType face_type = static_cast<FaceType>(selected_cube_face[3]);
 
-        const std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
+        const std::optional<CubeInfo2> cube_info = get_cube_info(cube_position);
 
         if (!cube_info.has_value()) {
             return false;
@@ -299,7 +299,7 @@ namespace minimc {
     bool Cube::remove_face_at(const math::Vector3 &cube_position, FaceType face) {
         static constexpr int vertices_per_face = 6; // 2 triangles of 3 vertices each for a face
 
-        std::optional<CubeInfo> cube_info = get_cube_info(cube_position);
+        std::optional<CubeInfo2> cube_info = get_cube_info(cube_position);
         if (!cube_info.has_value()) {
             std::cerr << "Cannot find cube info" << std::endl;
             return false;
@@ -318,7 +318,7 @@ namespace minimc {
                                                   first_vertex_last_face.cube_z};
 
 
-        std::optional<CubeInfo> last_cube_info = get_cube_info(last_cube_position);
+        std::optional<CubeInfo2> last_cube_info = get_cube_info(last_cube_position);
 
         if (!last_cube_info.has_value()) {
             std::cerr << "Cannot find last cube info" << std::endl;
@@ -385,23 +385,23 @@ namespace minimc {
         return true;
     }
 
-    bool Cube::update_cube_info(const math::Vector3 cube_position, CubeInfo cube_info) {
+    bool Cube::update_cube_info(const math::Vector3 cube_position, CubeInfo2 cube_info) {
         position_cube_info_map_.at(cube_position[0]).at(cube_position[1]).insert_or_assign(cube_position[2], cube_info);
         return true;
     }
 
-    bool Cube::insert_cube_info(const math::Vector3 cube_position, CubeInfo cube_info) {
+    bool Cube::insert_cube_info(const math::Vector3 cube_position, CubeInfo2 cube_info) {
         const float x = cube_position[0];
         const float y = cube_position[1];
         const float z = cube_position[2];
 
         if (!position_cube_info_map_.contains(x)) {
-            std::map<float, std::map<float, CubeInfo>> map_y;
+            std::map<float, std::map<float, CubeInfo2>> map_y;
             position_cube_info_map_.insert_or_assign(x, map_y);
         }
 
         if (!position_cube_info_map_.at(x).contains(y)) {
-            std::map<float, CubeInfo> map_z;
+            std::map<float, CubeInfo2> map_z;
             position_cube_info_map_.at(x).insert_or_assign(y, map_z);
         }
 
@@ -414,7 +414,7 @@ namespace minimc {
         return true;
     }
 
-    std::optional<CubeInfo> Cube::get_cube_info(const math::Vector3 cube_position) const {
+    std::optional<CubeInfo2> Cube::get_cube_info(const math::Vector3 cube_position) const {
         if (!position_cube_info_map_.contains(cube_position[0])) {
             return std::nullopt;
         }

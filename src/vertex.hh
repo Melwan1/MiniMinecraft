@@ -1,5 +1,7 @@
 #pragma once
 
+#include <ostream>
+
 namespace minimc {
 
     struct Vertex {
@@ -13,5 +15,7 @@ namespace minimc {
         Vertex(float x, float y, float z, float cube_x, float cube_y, float cube_z, float u, float v, int texture_index,
                int face_type);
     };
+
+    std::ostream &operator<<(std::ostream &ostr, const Vertex &vertex);
 
 } // namespace minimc

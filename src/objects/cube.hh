@@ -15,18 +15,18 @@
 
 namespace minimc {
 
-    struct CubeInfo {
+    struct CubeInfo2 {
         float edge_size;
         BlockType cube_type;
         bool faces[6] = {false, false, false, false, false, false};
         int face_indexes[6] = {0, 0, 0, 0, 0, 0};
 
-        CubeInfo(float edge_size, BlockType cube_type) : edge_size(edge_size), cube_type(cube_type) {}
+        CubeInfo2(float edge_size, BlockType cube_type) : edge_size(edge_size), cube_type(cube_type) {}
     };
 
     class Cube {
     public:
-        using position_cube_info_map = std::map<float, std::map<float, std::map<float, CubeInfo>>>;
+        using position_cube_info_map = std::map<float, std::map<float, std::map<float, CubeInfo2>>>;
 
         Cube(TextureArray *texture_array);
         static std::unique_ptr<Cube> make_unique(TextureArray *texture_array);
@@ -48,9 +48,9 @@ namespace minimc {
         bool update_cube_info_face_index(math::Vector3 cube_position, FaceType face, int face_index);
         bool update_cube_info_faces_bool(math::Vector3 cube_position, FaceType face, bool face_bool);
 
-        bool update_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
-        bool insert_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
-        std::optional<CubeInfo> get_cube_info(math::Vector3 cube_position) const;
+        bool update_cube_info(math::Vector3 cube_position, CubeInfo2 cube_info);
+        bool insert_cube_info(math::Vector3 cube_position, CubeInfo2 cube_info);
+        std::optional<CubeInfo2> get_cube_info(math::Vector3 cube_position) const;
 
         void add_test_world();
 

@@ -11,5 +11,6 @@ target_sources(main PRIVATE main.cc)
 
 add_subdirectory(math)
 add_subdirectory(objects)
+add_subdirectory(world)
 add_subdirectory(textures)
 add_subdirectory(hud)

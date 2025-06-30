@@ -5,17 +5,20 @@
 #include <functional>
 #include <memory>
 
-#include "camera.hh"
-#include "program.hh"
-#include "shader.hh"
-#include "vertex.hh"
+#include <camera.hh>
+#include <program.hh>
+#include <shader.hh>
+#include <vertex.hh>
 
-#include "hud/screen.hh"
-#include "math/matrix.hh"
-#include "math/transform.hh"
-#include "objects/cube.hh"
-#include "textures/texture_array.hh"
-#include "textures/texture_manager.hh"
+#include <hud/screen.hh>
+#include <math/matrix.hh>
+#include <math/transform.hh>
+#include <objects/cube.hh>
+#include <textures/texture_array.hh>
+#include <textures/texture_manager.hh>
+
+#include <world/super_flat_world_generator.hh>
+#include <world/world_generator.hh>
 
 namespace minimc {
 
@@ -873,13 +876,18 @@ namespace minimc {
         init_textures();
 
         // Generate cubes
-        cubes_ = Cube::make_unique(block_texture_array_.get());
-        cubes_->add_test_world();
-        render_vertices_ = cubes_->get_vector();
+        // cubes_ = Cube::make_unique(block_texture_array_.get());
+        // cubes_->add_test_world();
+        // render_vertices_ = cubes_->get_vector();
 
         // Initialize the cameras
         render_camera_ =
                 Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+
+        WorldGenerator world_generator = SuperFlatWorldGenerator(
+                block_texture_array_.get(),
+                {static_cast<int>(render_camera_->origin[0]), static_cast<int>(render_camera_->origin[2])}, 2);
+        render_vertices_ = world_generator.generate_vertices();
 
         screen_camera_ =
                 Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
