@@ -23,14 +23,21 @@ namespace minimc {
 
         FaceType face_type = initial_face_type;
         if (!texture_array_->get_block_texture_id_map()[cube_type].contains(face_type)) {
-            if (face_type == FRONT || face_type == BACK || face_type == LEFT || face_type == RIGHT) {
+            // FRONT, BACK, LEFT, and RIGHT
+            if (face_type < 4) {
                 if (texture_array_->get_block_texture_id_map()[cube_type].contains(SIDE)) {
                     face_type = SIDE;
                 } else {
                     face_type = ALL;
                 }
-            } else {
-                face_type = ALL;
+            }
+            // TOP and BOTTOM
+            else {
+                if (texture_array_->get_block_texture_id_map()[cube_type].contains(SWITCH)) {
+                    face_type = SWITCH;
+                } else {
+                    face_type = ALL;
+                }
             }
         }
         const int texture_index = texture_array_->get_block_texture_id_map()[cube_type][face_type];
@@ -421,6 +428,37 @@ namespace minimc {
         }
 
         return position_cube_info_map_.at(cube_position[0]).at(cube_position[1]).at(cube_position[2]);
+    }
+    void Cube::add_test_world() {
+        add_cube_at(math::Vector3{-1, 1, 1}, 1.0f, OAK_LOG);
+
+        add_cube_at(math::Vector3{1, 1, 1}, 1.0f, GRASS);
+        add_cube_at(math::Vector3{1, 0, 1}, 1.0f, DIRT);
+        add_cube_at(math::Vector3{1, -1, 1}, 1.0f, STONE);
+        add_cube_at(math::Vector3{1, -2, 1}, 1.0f, COBBLESTONE);
+        add_cube_at(math::Vector3{1, -3, 1}, 1.0f, BEDROCK);
+
+        add_cube_at(math::Vector3{-1, -1, 1}, 1.0f, SPAWNER);
+        add_cube_at(math::Vector3{-1, -2, 1}, 1.0f, COBBLESTONE);
+
+        // Wool cubes
+        add_cube_at(math::Vector3{3, 0, 1}, 1.0f, WHITE_WOOL);
+        add_cube_at(math::Vector3{4, 0, 1}, 1.0f, BLACK_WOOL);
+        add_cube_at(math::Vector3{5, 0, 1}, 1.0f, RED_WOOL);
+        add_cube_at(math::Vector3{6, 0, 1}, 1.0f, YELLOW_WOOL);
+        add_cube_at(math::Vector3{7, 0, 1}, 1.0f, GREEN_WOOL);
+        add_cube_at(math::Vector3{8, 0, 1}, 1.0f, BLUE_WOOL);
+
+        // Debug textures
+        add_cube_at(math::Vector3{5, 2, 1}, 1.0f, DEBUG_WOOL);
+        add_cube_at(math::Vector3{6, 2, 1}, 1.0f, DEBUG_BLOCK);
+
+
+        // Big cube
+        add_cube_at(math::Vector3{-4, -4, -4}, 3.0f, DIRT);
+
+        // Little cube
+        add_cube_at(math::Vector3{2, -3, -1}, 0.5f, MOSS);
     }
 
 } // namespace minimc

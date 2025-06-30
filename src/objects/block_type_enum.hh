@@ -9,6 +9,7 @@ namespace minimc {
         GRASS,
         MOSS,
         STONE,
+        COBBLESTONE,
         BEDROCK,
         WHITE_WOOL,
         BLACK_WOOL,
@@ -17,6 +18,9 @@ namespace minimc {
         GREEN_WOOL,
         YELLOW_WOOL,
         DEBUG_WOOL,
+        DEBUG_BLOCK,
+        OAK_LOG,
+        SPAWNER,
     };
 
 }

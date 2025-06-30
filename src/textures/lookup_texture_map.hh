@@ -23,7 +23,13 @@ namespace minimc {
             {"blue_wool", {{BLUE_WOOL, {ALL}}, {DEBUG_WOOL, {RIGHT}}}},
             {"red_wool", {{RED_WOOL, {ALL}}, {DEBUG_WOOL, {FRONT}}}},
             {"green_wool", {{GREEN_WOOL, {ALL}}, {DEBUG_WOOL, {BACK}}}},
-            {"yellow_wool", {{YELLOW_WOOL, {ALL}}, {DEBUG_WOOL, {LEFT}}}}};
+            {"yellow_wool", {{YELLOW_WOOL, {ALL}}, {DEBUG_WOOL, {LEFT}}}},
+            {"debug", {{DEBUG_BLOCK, {ALL}}}},
+            {"oak_log", {{OAK_LOG, {SIDE}}}},
+            {"oak_log_top", {{OAK_LOG, {SWITCH}}}},
+            {"spawner", {{SPAWNER, {ALL}}}},
+            {"cobblestone", {{COBBLESTONE, {ALL}}}},
+    };
 
     static std::map<std::string, ItemType> look_up_item_texture_paths = {
             {{"apple", {APPLE}}, {"golden_apple", {GOLDEN_APPLE}}}};

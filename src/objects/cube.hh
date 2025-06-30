@@ -52,6 +52,8 @@ namespace minimc {
         bool insert_cube_info(math::Vector3 cube_position, CubeInfo cube_info);
         std::optional<CubeInfo> get_cube_info(math::Vector3 cube_position) const;
 
+        void add_test_world();
+
     private:
         position_cube_info_map position_cube_info_map_;
 

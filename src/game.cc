@@ -874,26 +874,7 @@ namespace minimc {
 
         // Generate cubes
         cubes_ = Cube::make_unique(block_texture_array_.get());
-
-        cubes_->add_cube_at(math::Vector3{1, 1, 1}, 1.0f, GRASS);
-        cubes_->add_cube_at(math::Vector3{1, 0, 1}, 1.0f, DIRT);
-        cubes_->add_cube_at(math::Vector3{1, -1, 1}, 1.0f, STONE);
-        cubes_->add_cube_at(math::Vector3{1, -2, 1}, 1.0f, BEDROCK);
-
-        cubes_->add_cube_at(math::Vector3{2, 0, 1}, 1.0f, WHITE_WOOL);
-        cubes_->add_cube_at(math::Vector3{3, 0, 1}, 1.0f, BLACK_WOOL);
-        cubes_->add_cube_at(math::Vector3{4, 0, 1}, 1.0f, RED_WOOL);
-        cubes_->add_cube_at(math::Vector3{5, 0, 1}, 1.0f, YELLOW_WOOL);
-        cubes_->add_cube_at(math::Vector3{6, 0, 1}, 1.0f, GREEN_WOOL);
-        cubes_->add_cube_at(math::Vector3{7, 0, 1}, 1.0f, BLUE_WOOL);
-        cubes_->add_cube_at(math::Vector3{2, 2, 1}, 1.0f, DEBUG_WOOL);
-
-        // Big cube
-        cubes_->add_cube_at(math::Vector3{-4, -4, -4}, 3.0f, DIRT);
-
-        // Little cube
-        cubes_->add_cube_at(math::Vector3{2, -3, -1}, 0.5f, MOSS);
-
+        cubes_->add_test_world();
         render_vertices_ = cubes_->get_vector();
 
         // Initialize the cameras

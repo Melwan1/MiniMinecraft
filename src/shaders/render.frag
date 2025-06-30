@@ -14,11 +14,15 @@ layout (location = 1) out vec4 output_cube;
 
 void main() {
     vec4 block_color = texture(block_texture, vec3(uv, texture_index));
+    if (block_color == vec4(0, 0, 0, 1))
+    {
+        block_color.a = 0;
+    }
 
     if (vec4(cube_pos, object_face_type) == selected_block_face) {
         vec4 overlay_color = texture(selected_block_texture, uv);
 
-        if (distance(overlay_color,vec4(0, 0, 0, 1)) <= 0.1)
+        if (distance(overlay_color, vec4(0, 0, 0, 1)) <= 0.1)
         {
             output_color = block_color;
         } else {
