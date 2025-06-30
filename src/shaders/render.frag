@@ -18,7 +18,12 @@ void main() {
     if (vec4(cube_pos, object_face_type) == selected_block_face) {
         vec4 overlay_color = texture(selected_block_texture, uv);
 
-        output_color = block_color + overlay_color;
+        if (distance(overlay_color,vec4(0, 0, 0, 1)) <= 0.1)
+        {
+            output_color = block_color;
+        } else {
+            output_color = overlay_color;
+        }
 
     } else {
         output_color = block_color;

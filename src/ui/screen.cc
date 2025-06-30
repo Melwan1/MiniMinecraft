@@ -3,10 +3,10 @@
 #include <strings.h>
 #include <vector>
 
-#include "face_type_enum.hh"
+#include "../objects/face_type_enum.hh"
+#include "../textures/texture.hh"
 #include "hotbar.hh"
 #include "texture_type_enum.hh"
-#include "textures/texture.hh"
 
 namespace minimc {
 

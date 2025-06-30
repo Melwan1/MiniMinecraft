@@ -6,14 +6,14 @@
 #include <vector>
 
 #include "camera.hh"
-#include "hotbar.hh"
 #include "mouse.hh"
 #include "objects/cube.hh"
-#include "objects/screen.hh"
 #include "program.hh"
-#include "screen_vertex.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
+#include "ui/hotbar.hh"
+#include "ui/screen.hh"
+#include "ui/screen_vertex.hh"
 #include "vertex.hh"
 
 namespace minimc {
@@ -53,7 +53,7 @@ namespace minimc {
         void update_render_vao() const;
         void update_screen_vao() const;
 
-        void bind_render_program_textures(const std::string &selected_block_texture_name) const;
+        void bind_render_program_textures() const;
         void bind_screen_program_textures() const;
 
         void reset_screen_ui();

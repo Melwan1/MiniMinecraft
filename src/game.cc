@@ -13,9 +13,9 @@
 #include "math/matrix.hh"
 #include "math/transform.hh"
 #include "objects/cube.hh"
-#include "objects/screen.hh"
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
+#include "ui/screen.hh"
 
 namespace minimc {
 
@@ -109,8 +109,8 @@ namespace minimc {
         float y_offset = static_cast<float>(mouse_.last_y - y);
 
         if (mouse_.free_crosshair) {
-            mouse_.last_x = std::ranges::clamp(x, 2.0, static_cast<double>(window_width_ - 2));
-            mouse_.last_y = std::ranges::clamp(y, 2.0, static_cast<double>(window_height_ - 2));
+            mouse_.last_x = std::ranges::clamp(x, 4.0, window_width_ - 4.0);
+            mouse_.last_y = std::ranges::clamp(y, 4.0, window_height_ - 4.0);
 
             glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
 
@@ -643,7 +643,7 @@ namespace minimc {
 
         texture_manager_ = TextureManager::make_unique("textures/ui/");
 
-        bind_render_program_textures("selection");
+        bind_render_program_textures();
         bind_screen_program_textures();
     }
 
@@ -788,7 +788,7 @@ namespace minimc {
         glBindVertexArray(0); // unbind
     }
 
-    void Game::bind_render_program_textures(const std::string &selected_block_texture_name) const {
+    void Game::bind_render_program_textures() const {
         render_program_->use();
 
         // Rebind textures to correct units
@@ -797,7 +797,7 @@ namespace minimc {
         glUniform1i(uniform_locations_.at("block_texture"), 0);
 
         glActiveTexture(GL_TEXTURE1);
-        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id(selected_block_texture_name));
+        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_selected_block_texture_id());
         glUniform1i(uniform_locations_.at("selected_block_texture"), 1);
     }
 
@@ -947,7 +947,7 @@ namespace minimc {
             glDisable(GL_BLEND);
 
             glBindVertexArray(render_vao_);
-            bind_render_program_textures("selection");
+            bind_render_program_textures();
 
             // Bind Framebuffer
             glBindFramebuffer(GL_FRAMEBUFFER, fbo_);

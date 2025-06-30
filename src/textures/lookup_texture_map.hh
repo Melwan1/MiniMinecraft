@@ -2,9 +2,9 @@
 
 #include <map>
 
+#include "../ui/item_type_enum.hh"
 #include "objects/block_type_enum.hh"
 #include "objects/face_type_enum.hh"
-#include "objects/item_type_enum.hh"
 
 namespace minimc {
     using block_texture_id_map = std::map<BlockType, std::map<FaceType, int>>;

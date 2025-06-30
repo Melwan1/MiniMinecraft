@@ -3,9 +3,7 @@
 #include <GL/glew.h>
 
 #include <filesystem>
-#include <iostream>
 #include <memory>
-#include <string>
 
 namespace fs = std::filesystem;
 

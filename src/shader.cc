@@ -1,6 +1,7 @@
 #include "shader.hh"
 
 #include <fstream>
+#include <iostream>
 #include <sstream>
 
 namespace minimc {

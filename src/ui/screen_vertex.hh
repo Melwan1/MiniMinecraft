@@ -1,6 +1,6 @@
 #pragma once
 
-#include "objects/texture_type_enum.hh"
+#include "texture_type_enum.hh"
 
 namespace minimc {
 

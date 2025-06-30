@@ -4,11 +4,11 @@
 #include <memory>
 #include <vector>
 
-#include "face_type_enum.hh"
+#include "../objects/face_type_enum.hh"
 #include "hotbar.hh"
 #include "screen_vertex.hh"
 
-#include "math/vector.hh"
+#include "../math/vector.hh"
 
 namespace minimc {
     struct ScreenInfo {
