@@ -49,6 +49,19 @@ namespace minimc {
         }
     }
 
+    int WorldGenerator::get_value_at_tuple_index(const std::tuple<int, int, int> tuple, int index) {
+        switch (index) {
+            case 0:
+                return std::get<0>(tuple);
+            case 1:
+                return std::get<1>(tuple);
+            case 2:
+                return std::get<2>(tuple);
+            default:
+                return -1;
+        }
+    }
+
     const std::vector<Vertex> WorldGenerator::generate_vertices() const {
 
         const Chunk::cube_points_positions_map_type cube_points_positions_map = Chunk::get_cube_points_positions();
@@ -72,18 +85,18 @@ namespace minimc {
                             }
                         }
                     }
-                    texture_array_->get_block_texture_id_map().at(cube_info.block_name).at(face_type);
-                    std::vector<std::tuple<int, int, int>> face_positions;
-                    for (const auto &cube_face_position: cube_points_positions_map.at(face_type)) {
-                        face_positions.emplace_back(std::make_tuple(std::get<0>(cube_face_position) + cube_info.x,
-                                                                    std::get<1>(cube_face_position) + cube_info.y,
-                                                                    std::get<2>(cube_face_position) + cube_info.z));
-                        vertices.emplace_back(std::get<0>(cube_face_position) + cube_info.x,
-                                              std::get<1>(cube_face_position) + cube_info.y,
-                                              std::get<2>(cube_face_position) + cube_info.z, std::get<0>(cube_position),
-                                              std::get<1>(cube_position), std::get<2>(cube_position),
-                                              Chunk::get_u_column(face_type), Chunk::get_v_column(face_type),
-                                              texture_index, face_type);
+                    std::vector<int> face_index_vector = {0, 3, 2, 3, 2, 1};
+                    for (auto face_index: face_index_vector) {
+                        vertices.emplace_back(
+                                std::get<0>(cube_points_positions_map.at(face_type).at(face_index)) + cube_info.x,
+                                std::get<1>(cube_points_positions_map.at(face_type).at(face_index)) + cube_info.y,
+                                std::get<2>(cube_points_positions_map.at(face_type).at(face_index)) + cube_info.z,
+                                std::get<0>(cube_position), std::get<1>(cube_position), std::get<2>(cube_position),
+                                get_value_at_tuple_index(cube_points_positions_map.at(face_type).at(face_index),
+                                                         Chunk::get_u_column(face_type)),
+                                get_value_at_tuple_index(cube_points_positions_map.at(face_type).at(face_index),
+                                                         Chunk::get_v_column(face_type)),
+                                texture_index, face_type);
                     }
                 }
             }

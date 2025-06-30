@@ -21,6 +21,7 @@ namespace minimc {
         const std::map<std::pair<int, int>, Chunk> &generate_chunks() const;
         const std::vector<Vertex> generate_vertices() const;
         static const std::vector<FaceType> get_face_alternatives(FaceType face_type);
+        static int get_value_at_tuple_index(const std::tuple<int, int, int> tuple, int index);
 
     private:
         std::map<std::pair<int, int>, Chunk> chunks_;

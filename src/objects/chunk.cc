@@ -61,9 +61,9 @@ namespace minimc {
                 return 0;
             case FaceType::LEFT:
             case FaceType::RIGHT:
-                return 2;
-            default:
                 return 1;
+            default:
+                return 2;
         }
     }
 
