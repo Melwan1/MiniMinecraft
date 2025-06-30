@@ -9,6 +9,14 @@ namespace minimc {
         GRASS,
         MOSS,
         STONE,
+        BEDROCK,
+        WHITE_WOOL,
+        BLACK_WOOL,
+        BLUE_WOOL,
+        RED_WOOL,
+        GREEN_WOOL,
+        YELLOW_WOOL,
+        DEBUG_WOOL,
     };
 
 }

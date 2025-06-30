@@ -1,6 +1,4 @@
 target_sources(libmc PRIVATE
-        lookup_texture_map.hh
-
         cube.cc cube.hh
         cube_info.cc cube_info.hh
 

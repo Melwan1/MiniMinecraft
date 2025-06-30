@@ -75,7 +75,7 @@ namespace minimc {
         neighbour_cube_position = {x, y, z - l};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             remove_face_at(neighbour_cube_position, BACK);
         } else {
             add_face(math::Vector3{x, y, z}, math::Vector3{x, y + l, z}, math::Vector3{x + l, y + l, z},
@@ -86,7 +86,7 @@ namespace minimc {
         neighbour_cube_position = {x, y, z + l};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             remove_face_at(neighbour_cube_position, FRONT);
         } else {
             add_face(math::Vector3{x + l, y, z + l}, math::Vector3{x + l, y + l, z + l}, math::Vector3{x, y + l, z + l},
@@ -97,7 +97,7 @@ namespace minimc {
         neighbour_cube_position = {x - l, y, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             remove_face_at(neighbour_cube_position, RIGHT);
         } else {
             add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y + l, z + l}, math::Vector3{x, y + l, z},
@@ -108,7 +108,7 @@ namespace minimc {
         neighbour_cube_position = {x + l, y, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             remove_face_at(neighbour_cube_position, LEFT);
         } else {
             add_face(math::Vector3{x + l, y, z}, math::Vector3{x + l, y + l, z}, math::Vector3{x + l, y + l, z + l},
@@ -119,7 +119,7 @@ namespace minimc {
         neighbour_cube_position = {x, y - l, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             remove_face_at(neighbour_cube_position, TOP);
         } else {
             add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y, z}, math::Vector3{x + l, y, z},
@@ -130,7 +130,7 @@ namespace minimc {
         neighbour_cube_position = {x, y + l, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             remove_face_at(neighbour_cube_position, BOTTOM);
         } else {
             add_face(math::Vector3{x, y + l, z}, math::Vector3{x, y + l, z + l}, math::Vector3{x + l, y + l, z + l},
@@ -176,7 +176,7 @@ namespace minimc {
         neighbour_cube_position = {x, y, z - l};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
             add_face(math::Vector3{x + l, y, z}, math::Vector3{x + l, y + l, z}, math::Vector3{x, y + l, z},
@@ -187,7 +187,7 @@ namespace minimc {
         neighbour_cube_position = {x, y, z + l};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
             add_face(math::Vector3{x, y, z + l}, math::Vector3{x, y + l, z + l}, math::Vector3{x + l, y + l, z + l},
@@ -198,7 +198,7 @@ namespace minimc {
         neighbour_cube_position = {x - l, y, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
             add_face(math::Vector3{x, y, z}, math::Vector3{x, y + l, z}, math::Vector3{x, y + l, z + l},
@@ -209,7 +209,7 @@ namespace minimc {
         neighbour_cube_position = {x + l, y, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
             add_face(math::Vector3{x + l, y, z + l}, math::Vector3{x + l, y + l, z + l}, math::Vector3{x + l, y + l, z},
@@ -220,7 +220,7 @@ namespace minimc {
         neighbour_cube_position = {x, y - l, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
             add_face(math::Vector3{x, y, z}, math::Vector3{x, y, z + l}, math::Vector3{x + l, y, z + l},
@@ -231,7 +231,7 @@ namespace minimc {
         neighbour_cube_position = {x, y + l, z};
         neighbour_cube_info = get_cube_info(neighbour_cube_position);
 
-        if (neighbour_cube_info.has_value()) {
+        if (neighbour_cube_info.has_value() && neighbour_cube_info->edge_size == l) {
             neighbour_cube_type = neighbour_cube_info.value().cube_type;
             position_ = neighbour_cube_position;
             add_face(math::Vector3{x, y + l, z + l}, math::Vector3{x, y + l, z}, math::Vector3{x + l, y + l, z},

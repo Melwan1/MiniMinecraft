@@ -59,10 +59,10 @@ namespace minimc::math {
         GLfloat A = (right + left) / (right - left);
         GLfloat B = (top + bottom) / (top - bottom);
         GLfloat C = (near + far) / (near - far);
-        GLfloat D = 2 * near * far / (near - far);
+        GLfloat D = (2 * near * far) / (near - far);
 
-        GLfloat I1 = 2 * near / (right - left);
-        GLfloat I2 = 2 * near / (top - bottom);
+        GLfloat I1 = (2 * near) / (right - left);
+        GLfloat I2 = (2 * near) / (top - bottom);
 
         return Matrix4({{I1, 0, A, 0}, {0, I2, B, 0}, {0, 0, C, D}, {0, 0, -1, 0}});
     }
