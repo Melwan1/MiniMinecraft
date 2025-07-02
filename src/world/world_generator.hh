@@ -23,6 +23,7 @@ namespace minimc {
         static std::pair<int, int> chunk_position_of_block(float x, float z);
         bool load_chunks_around_player(const std::pair<float, float> &player_position, int render_distance);
         void generate_chunks(const std::vector<std::pair<int, int>> &chunks);
+        void init_structures();
 
         bool add_cube_next_to(math::Vector3 cube_position, BlockType block_type, FaceType face);
         bool remove_cube_at(math::Vector3 cube_position);

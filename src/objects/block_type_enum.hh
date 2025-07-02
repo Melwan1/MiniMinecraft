@@ -22,6 +22,7 @@ namespace minimc {
         OAK_LOG,
         OAK_PLANK,
         SPAWNER,
+        RED_MUSHROOM,
     };
 
 }

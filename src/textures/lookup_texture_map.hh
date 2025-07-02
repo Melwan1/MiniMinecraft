@@ -30,6 +30,7 @@ namespace minimc {
             {"spawner", {{SPAWNER, {ALL}}}},
             {"oak_planks", {{OAK_PLANK, {ALL}}}},
             {"cobblestone", {{COBBLESTONE, {ALL}}}},
+            {"red_mushroom_block", {{RED_MUSHROOM, {ALL}}}},
     };
 
     static std::map<std::string, ItemType> look_up_item_texture_paths = {

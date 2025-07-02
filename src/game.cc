@@ -783,8 +783,13 @@ namespace minimc {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
 
-        static std::vector<std::string> text_renderer_program_uniforms = {
-                "projection", "player_position", "scale", "fontTexture"} for (const std::string &uniform_name: {})
+        static std::vector<std::string> text_renderer_program_uniforms = {"projection", "player_position", "scale",
+                                                                          "fontTexture"};
+
+        for (const std::string &uniform_name: text_renderer_program_uniforms) {
+            uniform_locations_[uniform_name] =
+                    glGetUniformLocation(text_renderer_program_->get_id(), uniform_name.c_str());
+        }
     }
 
     void Game::init_textures() {
@@ -1035,10 +1040,11 @@ namespace minimc {
 
         // Initialize the cameras
         render_camera_ =
-                Camera::make_unique({0.0f, 6.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+                Camera::make_unique({0.0f, 6.8f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
 
         world_generator_ = SuperFlatWorldGenerator::make_unique(block_texture_array_.get());
         world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]}, 2);
+        world_generator_->init_structures();
         render_vertices_ = world_generator_->generate_vertices();
 
         screen_camera_ =
