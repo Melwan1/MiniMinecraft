@@ -990,10 +990,9 @@ namespace minimc {
         render_camera_ =
                 Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
 
-        WorldGenerator world_generator = SuperFlatWorldGenerator(
-                block_texture_array_.get(),
-                {static_cast<int>(render_camera_->origin[0]), static_cast<int>(render_camera_->origin[2])}, 2);
-        render_vertices_ = world_generator.generate_vertices();
+        world_generator_ = SuperFlatWorldGenerator::make_unique(block_texture_array_.get());
+        world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]}, 2);
+        render_vertices_ = world_generator_->generate_vertices();
 
         screen_camera_ =
                 Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
@@ -1041,6 +1040,12 @@ namespace minimc {
             process_constant_movement_input(window_, render_camera_.get());
             process_constant_movement_input(window_, screen_camera_.get());
             update_cube_rotation_animation();
+
+            if (world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]},
+                                                            2)) {
+                render_vertices_ = world_generator_->generate_vertices();
+                update_render_vao();
+            }
 
             glEnable(GL_CULL_FACE);
             // Enable alpha blending

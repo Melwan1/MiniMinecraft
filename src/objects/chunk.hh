@@ -6,7 +6,6 @@
 #include <objects/cube_info.hh>
 #include <objects/face_type_enum.hh>
 #include <vector>
-#include <world/world_generator.hh>
 
 namespace minimc {
 

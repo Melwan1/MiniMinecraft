@@ -1,5 +1,6 @@
 #include "world_generator.hh"
 
+#include <cmath>
 #include <iostream>
 
 #include <objects/chunk.hh>
@@ -7,32 +8,79 @@
 namespace minimc {
 
     WorldGenerator::WorldGenerator(const std::function<BlockType(int, int, int)> &base_generator,
-                                   TextureArray *texture_array, std::pair<int, int> player_position,
-                                   int render_distance) {
+                                   TextureArray *texture_array) {
         base_generator_ = base_generator;
         texture_array_ = texture_array;
-        player_chunk_position_ = {
-                player_position.first / CHUNK_SIZE * CHUNK_SIZE,
-                player_position.second / CHUNK_SIZE * CHUNK_SIZE,
+    }
+
+    bool WorldGenerator::load_chunks_around_player(const std::pair<float, float> &player_position,
+                                                   const int render_distance) {
+        const std::pair player_chunk_position = {
+                static_cast<int>(std::floor(player_position.first / CHUNK_SIZE)) * CHUNK_SIZE,
+                static_cast<int>(std::floor(player_position.second / CHUNK_SIZE)) * CHUNK_SIZE,
         };
+
+        // Chunks already loaded if the player has not changed chunk
+        if (player_chunk_position == player_chunk_position_) {
+            return false;
+        }
+        player_chunk_position_ = player_chunk_position;
+
+        std::cout << "New player position: " << player_position.first << ", " << player_position.second << std::endl;
+        std::cout << "New chunk position: " << player_chunk_position.first << ", " << player_chunk_position.second
+                  << std::endl;
+
+        std::vector<std::pair<int, int>> loaded_chunks;
+
         // get a list of chunks to load
-        for (int y_pos = MIN_BLOCK_Y_PLACEMENT; y_pos < MAX_BLOCK_Y_PLACEMENT; y_pos++) {
-            for (int z_pos = player_chunk_position_.second - render_distance * CHUNK_SIZE;
-                 z_pos < player_chunk_position_.second + render_distance * CHUNK_SIZE; z_pos++) {
-                for (int x_pos = player_chunk_position_.first - render_distance * CHUNK_SIZE;
-                     x_pos < player_chunk_position_.first + render_distance * CHUNK_SIZE; x_pos++) {
-                    BlockType generated_block_type = base_generator_(x_pos, y_pos, z_pos);
-                    if (generated_block_type == BlockType::NO_BLOCK) {
-                        continue;
+        for (int z_chunk_pos = player_chunk_position_.second - render_distance * CHUNK_SIZE;
+             z_chunk_pos <= player_chunk_position_.second + render_distance * CHUNK_SIZE; z_chunk_pos += CHUNK_SIZE) {
+            for (int x_chunk_pos = player_chunk_position_.first - render_distance * CHUNK_SIZE;
+                 x_chunk_pos <= player_chunk_position_.first + render_distance * CHUNK_SIZE;
+                 x_chunk_pos += CHUNK_SIZE) {
+
+                loaded_chunks.emplace_back(x_chunk_pos, z_chunk_pos);
+            }
+        }
+
+        loaded_chunks_ = loaded_chunks;
+
+        generate_chunks(loaded_chunks);
+
+        return true;
+    };
+
+    void WorldGenerator::generate_chunks(const std::vector<std::pair<int, int>> &chunks) {
+        for (auto chunk_position: chunks) {
+
+            // Generated the chunk if it is not already generated
+            if (!generated_chunks_.contains(chunk_position)) {
+                const int x_chunk_pos = chunk_position.first;
+                const int z_chunk_pos = chunk_position.second;
+
+                // Generate all the cubes of the chunk
+                for (int x = 0; x < CHUNK_SIZE; ++x) {
+                    for (int y = MIN_BLOCK_Y_PLACEMENT; y < MAX_BLOCK_Y_PLACEMENT; ++y) {
+                        for (int z = 0; z < CHUNK_SIZE; ++z) {
+
+                            BlockType generated_block_type = base_generator_(x_chunk_pos + x, y, z_chunk_pos + z);
+
+                            if (generated_block_type == BlockType::NO_BLOCK) {
+                                continue;
+                            }
+
+                            generated_chunks_[chunk_position].add_cube(x_chunk_pos + x, y, z_chunk_pos + z,
+                                                                       generated_block_type);
+                        }
                     }
-                    chunks_[{x_pos / CHUNK_SIZE * CHUNK_SIZE, y_pos / CHUNK_SIZE * CHUNK_SIZE}].add_cube(
-                            x_pos % CHUNK_SIZE, y_pos, z_pos % CHUNK_SIZE, generated_block_type);
                 }
             }
         }
     }
 
-    const std::map<std::pair<int, int>, Chunk> &WorldGenerator::generate_chunks() const { return chunks_; }
+    const std::map<std::pair<int, int>, Chunk> &WorldGenerator::get_generated_chunks() const {
+        return generated_chunks_;
+    }
 
     const std::vector<FaceType> WorldGenerator::get_face_alternatives(FaceType face_type) {
         switch (face_type) {
@@ -62,12 +110,12 @@ namespace minimc {
         }
     }
 
-    const std::vector<Vertex> WorldGenerator::generate_vertices() const {
+    std::vector<Vertex> WorldGenerator::generate_vertices() {
 
         const Chunk::cube_points_positions_map_type cube_points_positions_map = Chunk::get_cube_points_positions();
         std::vector<Vertex> vertices;
-        for (const auto &[position, chunk]: chunks_) {
-            for (const auto &[cube_position, cube_info]: chunk.get_cubes()) {
+        for (const auto loaded_chunk_position: loaded_chunks_) {
+            for (const auto &[cube_position, cube_info]: generated_chunks_[loaded_chunk_position].get_cubes()) {
                 // add every face. For every face, add every point in that face
                 for (FaceType face_type: cube_info.faces) {
                     int texture_index = 0;
@@ -105,10 +153,11 @@ namespace minimc {
                 }
             }
         }
-        for (const auto &vertex: vertices) {
-            std::cout << vertex << "\n";
-        }
+        // for (const auto &vertex: vertices) {
+        //     std::cout << vertex << "\n";
+        // }
 
+        vertices_ = vertices;
         return vertices;
     }
 

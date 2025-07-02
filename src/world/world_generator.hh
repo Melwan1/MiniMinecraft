@@ -3,7 +3,6 @@
 #include <functional>
 
 #include <objects/chunk.hh>
-#include <objects/cube_info.hh>
 #include <textures/texture_array.hh>
 #include <vertex.hh>
 
@@ -16,18 +15,23 @@ namespace minimc {
     class WorldGenerator {
 
     public:
-        WorldGenerator(const std::function<BlockType(int, int, int)> &base_generator, TextureArray *texture_array,
-                       std::pair<int, int> player_position, int render_distance);
-        const std::map<std::pair<int, int>, Chunk> &generate_chunks() const;
-        const std::vector<Vertex> generate_vertices() const;
+        WorldGenerator(const std::function<BlockType(int, int, int)> &base_generator, TextureArray *texture_array);
+
+        bool load_chunks_around_player(const std::pair<float, float> &player_position, int render_distance);
+        void generate_chunks(const std::vector<std::pair<int, int>> &chunks);
+
+        const std::map<std::pair<int, int>, Chunk> &get_generated_chunks() const;
+        std::vector<Vertex> generate_vertices();
         static const std::vector<FaceType> get_face_alternatives(FaceType face_type);
-        static int get_value_at_tuple_index(const std::tuple<int, int, int> tuple, int index);
+        static int get_value_at_tuple_index(std::tuple<int, int, int> tuple, int index);
 
     private:
-        std::map<std::pair<int, int>, Chunk> chunks_;
-        std::pair<int, int> player_chunk_position_;
+        std::pair<int, int> player_chunk_position_ = {-1, -1};
+        std::vector<std::pair<int, int>> loaded_chunks_;
+        std::map<std::pair<int, int>, Chunk> generated_chunks_;
         std::function<BlockType(int, int, int)> base_generator_;
         TextureArray *texture_array_;
+        std::vector<Vertex> vertices_;
     };
 
 } // namespace minimc

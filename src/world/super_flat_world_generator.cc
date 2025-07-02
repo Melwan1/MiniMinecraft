@@ -2,8 +2,7 @@
 
 namespace minimc {
 
-    SuperFlatWorldGenerator::SuperFlatWorldGenerator(TextureArray *texture_array, std::pair<int, int> player_position,
-                                                     int render_distance) :
+    SuperFlatWorldGenerator::SuperFlatWorldGenerator(TextureArray *texture_array) :
         WorldGenerator(
                 [](int, int y, int) {
                     if (y == 0) {
@@ -17,6 +16,10 @@ namespace minimc {
                     }
                     return BlockType::NO_BLOCK;
                 },
-                texture_array, player_position, render_distance) {};
+                texture_array) {}
+
+    std::unique_ptr<minimc::WorldGenerator> SuperFlatWorldGenerator::make_unique(TextureArray *texture_array) {
+        return std::make_unique<SuperFlatWorldGenerator>(texture_array);
+    };
 
 } // namespace minimc

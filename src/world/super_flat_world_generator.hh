@@ -7,7 +7,8 @@ namespace minimc {
     class SuperFlatWorldGenerator : public WorldGenerator {
 
     public:
-        SuperFlatWorldGenerator(TextureArray *texture_array, std::pair<int, int> player_position, int render_distance);
+        SuperFlatWorldGenerator(TextureArray *texture_array);
+        static std::unique_ptr<WorldGenerator> make_unique(TextureArray *texture_array);
     };
 
 } // namespace minimc

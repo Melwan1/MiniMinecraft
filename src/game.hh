@@ -15,6 +15,7 @@
 #include "textures/texture_array.hh"
 #include "textures/texture_manager.hh"
 #include "vertex.hh"
+#include "world/super_flat_world_generator.hh"
 
 namespace minimc {
 
@@ -86,6 +87,7 @@ namespace minimc {
 
         math::Vector4 selected_block_face_;
 
+        std::unique_ptr<WorldGenerator> world_generator_;
         std::unique_ptr<Cube> cubes_;
         std::vector<Vertex> render_vertices_;
 
