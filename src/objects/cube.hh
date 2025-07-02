@@ -1,6 +1,5 @@
 #pragma once
 
-#include <GL/glew.h>
 #include <map>
 #include <memory>
 #include <optional>
@@ -9,7 +8,6 @@
 #include "face_type_enum.hh"
 
 #include "math/vector.hh"
-#include "textures/lookup_texture_map.hh"
 #include "textures/texture_array.hh"
 #include "vertex.hh"
 

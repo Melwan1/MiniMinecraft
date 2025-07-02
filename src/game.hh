@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "camera.hh"
+#include "display_info.hh"
 #include "hud/hotbar.hh"
 #include "hud/screen.hh"
 #include "hud/screen_vertex.hh"
@@ -77,18 +78,12 @@ namespace minimc {
         int loop();
 
     private:
-        GLFWmonitor *primary_monitor_;
-        const GLFWvidmode *video_mode_;
-        GLFWwindow *window_;
-
-        GLint window_width_ = 1920;
-        GLint window_height_ = 1080;
-        float aspect_ratio_;
+        DisplayInfo display_info_;
 
         math::Vector4 selected_block_face_;
 
         std::unique_ptr<WorldGenerator> world_generator_;
-        std::unique_ptr<Cube> cubes_;
+        // std::unique_ptr<Cube> cubes_;
         std::vector<Vertex> render_vertices_;
 
         std::unique_ptr<Screen> screen_;
@@ -102,8 +97,6 @@ namespace minimc {
 
         // Uniform locations
         std::map<std::string, GLint> uniform_locations_;
-
-        unsigned int selected_hotbar_slot_ = 0;
 
         std::unique_ptr<Hotbar> hotbar_;
 

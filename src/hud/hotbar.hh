@@ -20,6 +20,7 @@ namespace minimc {
 
     struct Hotbar {
         HotbarSlot slots[9];
+        int selected_hotbar_slot = 0;
 
         Texture *hotbar_texture;
 

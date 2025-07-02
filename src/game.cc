@@ -72,9 +72,9 @@ namespace minimc {
             return;
         }
 
-        window_width_ = width;
-        window_height_ = height;
-        aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
+        display_info_.window_width_ = width;
+        display_info_.window_height_ = height;
+        display_info_.aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
 
         glViewport(0, 0, width, height);
 
@@ -87,7 +87,7 @@ namespace minimc {
 
         update_screen_vao();
 
-        glfwSwapBuffers(window_);
+        glfwSwapBuffers(display_info_.window_);
         glfwPostEmptyEvent();
     }
 
@@ -114,12 +114,12 @@ namespace minimc {
         if (mouse_.free_crosshair) {
             static double pixel_border = 5;
 
-            mouse_.last_x = std::ranges::clamp(x, pixel_border, window_width_ - pixel_border);
-            mouse_.last_y = std::ranges::clamp(y, pixel_border, window_height_ - pixel_border);
+            mouse_.last_x = std::ranges::clamp(x, pixel_border, display_info_.window_width_ - pixel_border);
+            mouse_.last_y = std::ranges::clamp(y, pixel_border, display_info_.window_height_ - pixel_border);
 
             glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
 
-            screen_->update_crosshair(window_width_, window_height_, x, y);
+            screen_->update_crosshair(display_info_.window_width_, display_info_.window_height_, x, y);
 
             screen_vertices_ = screen_->get_vector();
             update_screen_vao();
@@ -184,7 +184,8 @@ namespace minimc {
                 if (mouse_.focused) {
 
                     // Create a new block
-                    // if (cubes_->add_cube_next_to(selected_block_face_, hotbar_->slots[selected_hotbar_slot_].block))
+                    // if (cubes_->add_cube_next_to(selected_block_face_,
+                    // hotbar_->slots[hotbar_->selected_hotbar_slot].block))
                     // {
                     //     render_vertices_ = cubes_->get_vector();
                     //     update_render_vao();
@@ -193,7 +194,7 @@ namespace minimc {
                     // }
 
                     if (world_generator_->add_cube_next_to(selected_block_face_,
-                                                           hotbar_->slots[selected_hotbar_slot_].block,
+                                                           hotbar_->slots[hotbar_->selected_hotbar_slot].block,
                                                            static_cast<FaceType>(selected_block_face_[3]))) {
                         render_vertices_ = world_generator_->generate_vertices();
 
@@ -217,7 +218,7 @@ namespace minimc {
                     // }
 
                     if (const auto cube_info = world_generator_->get_cube_info(selected_block_face_)) {
-                        update_hotbar_item_slot(selected_hotbar_slot_, cube_info->block_name, NO_ITEM, 1);
+                        update_hotbar_item_slot(hotbar_->selected_hotbar_slot, cube_info->block_name, NO_ITEM, 1);
                     }
                 }
             }
@@ -230,11 +231,11 @@ namespace minimc {
         (void) xoffset;
         if (yoffset == 1 || yoffset == -1) {
             if (yoffset == 1) {
-                selected_hotbar_slot_ = (selected_hotbar_slot_ + 1) % 9;
+                hotbar_->selected_hotbar_slot = (hotbar_->selected_hotbar_slot + 1) % 9;
             } else {
-                selected_hotbar_slot_ = 8 - (9 - selected_hotbar_slot_) % 9;
+                hotbar_->selected_hotbar_slot = 8 - (9 - hotbar_->selected_hotbar_slot) % 9;
             }
-            update_hotbar_selected_slot(selected_hotbar_slot_);
+            update_hotbar_selected_slot(hotbar_->selected_hotbar_slot);
         }
     }
 
@@ -267,12 +268,13 @@ namespace minimc {
                     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 
                     // Put back the crosshair in the middle
-                    mouse_.last_x = static_cast<float>(window_width_) / 2;
-                    mouse_.last_y = static_cast<float>(window_height_) / 2;
+                    mouse_.last_x = static_cast<float>(display_info_.window_width_) / 2;
+                    mouse_.last_y = static_cast<float>(display_info_.window_height_) / 2;
                     glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
 
                     // Update the crosshair (back to middle)
-                    screen_->update_crosshair(window_width_, window_height_, mouse_.last_x, mouse_.last_y);
+                    screen_->update_crosshair(display_info_.window_width_, display_info_.window_height_, mouse_.last_x,
+                                              mouse_.last_y);
                     screen_vertices_ = screen_->get_vector();
                     update_screen_vao();
                 }
@@ -285,15 +287,15 @@ namespace minimc {
                     // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_CAPTURED);
 
                     // Put back the crosshair in the middle
-                    mouse_.last_x = static_cast<float>(window_width_) / 2;
-                    mouse_.last_y = static_cast<float>(window_height_) / 2;
+                    mouse_.last_x = static_cast<float>(display_info_.window_width_) / 2;
+                    mouse_.last_y = static_cast<float>(display_info_.window_height_) / 2;
                     glfwSetCursorPos(window, mouse_.last_x, mouse_.last_y);
 
                     // No need to update the crosshair
                 }
             } else if (key == GLFW_KEY_Q) {
                 // Remove the hotbar item
-                update_hotbar_item_slot(selected_hotbar_slot_, NO_BLOCK, NO_ITEM, 0);
+                update_hotbar_item_slot(hotbar_->selected_hotbar_slot, NO_BLOCK, NO_ITEM, 0);
             } else if (key == GLFW_KEY_I) {
                 // Toggle instant_break_mode
                 instant_break_mode_ = !instant_break_mode_;
@@ -301,10 +303,11 @@ namespace minimc {
 
                 static bool fullscreen_mode = false;
                 if (!fullscreen_mode) {
-                    glfwSetWindowMonitor(window, primary_monitor_, 0, 0, video_mode_->width, video_mode_->height,
-                                         video_mode_->refreshRate);
+                    glfwSetWindowMonitor(window, display_info_.primary_monitor_, 0, 0, display_info_.video_mode_->width,
+                                         display_info_.video_mode_->height, display_info_.video_mode_->refreshRate);
                 } else {
-                    glfwSetWindowMonitor(window, nullptr, 0, 0, window_width_, window_height_, GLFW_DONT_CARE);
+                    glfwSetWindowMonitor(window, nullptr, 0, 0, display_info_.window_width_,
+                                         display_info_.window_height_, GLFW_DONT_CARE);
                 }
                 fullscreen_mode = !fullscreen_mode;
             } else if (key == GLFW_KEY_F12) {
@@ -413,14 +416,16 @@ namespace minimc {
 
         // Render texture attachment
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width_, window_height_, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, display_info_.window_width_, display_info_.window_height_, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, nullptr);
         // Object-picking texture attachment
         glBindTexture(GL_TEXTURE_2D, fbo_picking_id_);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, window_width_, window_height_, 0, GL_RGBA, GL_FLOAT, nullptr);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, display_info_.window_width_, display_info_.window_height_, 0,
+                     GL_RGBA, GL_FLOAT, nullptr);
 
         screen_program_->use();
-        glUniform1i(uniform_locations_.at("window_height"), window_height_);
-        glUniform1i(uniform_locations_.at("window_width"), window_width_);
+        glUniform1i(uniform_locations_.at("window_height"), display_info_.window_height_);
+        glUniform1i(uniform_locations_.at("window_width"), display_info_.window_width_);
     }
 
     void Game::update_view(const Camera *camera, const bool force) const {
@@ -457,12 +462,12 @@ namespace minimc {
             float near = 10.0f, far = 100.0f;
 
             // For different aspect ratios adapt the perspective to always perceive cubes
-            if (aspect_ratio_ > 1.0f) {
-                bottom = bottom / aspect_ratio_;
-                top = top / aspect_ratio_;
-            } else if (aspect_ratio_ < 1.0f) {
-                left = left * aspect_ratio_;
-                right = right * aspect_ratio_;
+            if (display_info_.aspect_ratio_ > 1.0f) {
+                bottom = bottom / display_info_.aspect_ratio_;
+                top = top / display_info_.aspect_ratio_;
+            } else if (display_info_.aspect_ratio_ < 1.0f) {
+                left = left * display_info_.aspect_ratio_;
+                right = right * display_info_.aspect_ratio_;
             }
 
             const math::Matrix4 proj = math::frustum(left, right, bottom, top, near, far);
@@ -507,7 +512,7 @@ namespace minimc {
         static constexpr int block_destroying_default_loop_length = 60;
 
         // Block is left-clicked
-        if (glfwGetMouseButton(window_, GLFW_MOUSE_BUTTON_1) == GLFW_PRESS) {
+        if (glfwGetMouseButton(display_info_.window_, GLFW_MOUSE_BUTTON_1) == GLFW_PRESS) {
 
             // Block clicked but no longer selected
             if (block_hit && math::Vector3(selected_block_face_) != last_block_hit) {
@@ -607,8 +612,8 @@ namespace minimc {
     }
 
     void Game::update_hotbar_selected_slot(const unsigned int hotbar_slot) {
-        selected_hotbar_slot_ = hotbar_slot;
-        screen_->update_hotbar_selection_slot(selected_hotbar_slot_);
+        hotbar_->selected_hotbar_slot = hotbar_slot;
+        screen_->update_hotbar_selection_slot(hotbar_->selected_hotbar_slot);
 
         screen_vertices_ = screen_->get_vector();
         update_screen_vao();
@@ -684,32 +689,34 @@ namespace minimc {
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
 
         // Get monitor dimensions
-        primary_monitor_ = glfwGetPrimaryMonitor();
-        video_mode_ = glfwGetVideoMode(primary_monitor_);
+        display_info_.primary_monitor_ = glfwGetPrimaryMonitor();
+        display_info_.video_mode_ = glfwGetVideoMode(display_info_.primary_monitor_);
 
         // For Fullscreen
-        // window_ = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primary_monitor_, nullptr);
+        // display_info_.window_ = glfwCreateWindow(mode->width, mode->height, "GLFW Window - MiniMC", primary_monitor_,
+        // nullptr);
 
-        window_width_ = video_mode_->width;
-        window_height_ = video_mode_->height;
+        display_info_.window_width_ = display_info_.video_mode_->width;
+        display_info_.window_height_ = display_info_.video_mode_->height;
 
-        window_ = glfwCreateWindow(window_width_, window_height_, "GLFW Window - MiniMC", nullptr, nullptr);
+        display_info_.window_ = glfwCreateWindow(display_info_.window_width_, display_info_.window_height_,
+                                                 "GLFW Window - MiniMC", nullptr, nullptr);
 
-        glfwMakeContextCurrent(window_);
+        glfwMakeContextCurrent(display_info_.window_);
         // The size of the framebuffer does not change when the resize window callback is called
         // if the following line remains
         int window_width;
         int window_height;
-        glfwGetFramebufferSize(window_, &window_width, &window_height);
-        aspect_ratio_ = static_cast<float>(window_width) / static_cast<float>(window_height);
-        glViewport(0, 0, window_width_, window_height_);
+        glfwGetFramebufferSize(display_info_.window_, &window_width, &window_height);
+        display_info_.aspect_ratio_ = static_cast<float>(window_width) / static_cast<float>(window_height);
+        glViewport(0, 0, display_info_.window_width_, display_info_.window_height_);
 
-        glfwSetFramebufferSizeCallback(window_, framebuffer_size_callback_dispatch);
-        glfwSetCursorPosCallback(window_, mouse_cursor_callback_dispatch);
-        glfwSetInputMode(window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-        glfwSetKeyCallback(window_, key_callback_dispatch);
-        glfwSetMouseButtonCallback(window_, mouse_button_callback_dispatch);
-        glfwSetScrollCallback(window_, scroll_callback_dispatch);
+        glfwSetFramebufferSizeCallback(display_info_.window_, framebuffer_size_callback_dispatch);
+        glfwSetCursorPosCallback(display_info_.window_, mouse_cursor_callback_dispatch);
+        glfwSetInputMode(display_info_.window_, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+        glfwSetKeyCallback(display_info_.window_, key_callback_dispatch);
+        glfwSetMouseButtonCallback(display_info_.window_, mouse_button_callback_dispatch);
+        glfwSetScrollCallback(display_info_.window_, scroll_callback_dispatch);
 
         glEnable(GL_DEPTH_TEST);
         // Clockwise backface-culling
@@ -723,9 +730,9 @@ namespace minimc {
         // WARNING, it fucks the framebuffers up especially object-picking
 
         // Set the class pointer to be returned when called by glfwGetWindowUserPointer(window)
-        glfwSetWindowUserPointer(window_, this);
+        glfwSetWindowUserPointer(display_info_.window_, this);
 
-        return window_;
+        return display_info_.window_;
     }
 
     bool Game::init_glew() { return (glewInit() == GLEW_OK); }
@@ -791,7 +798,8 @@ namespace minimc {
         // Create render texture -> color attachment 0 (RGBA)
         glGenTextures(1, &fbo_texture_id_);
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, window_width_, window_height_, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, display_info_.window_width_, display_info_.window_height_, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, nullptr);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -801,13 +809,15 @@ namespace minimc {
         // Create depth renderbuffer
         glGenRenderbuffers(1, &fbo_depth_id_);
         glBindRenderbuffer(GL_RENDERBUFFER, fbo_depth_id_);
-        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, window_width_, window_height_);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT, display_info_.window_width_,
+                              display_info_.window_height_);
         glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, fbo_depth_id_);
 
         // Create picking id texture -> color attachment 1 (RGBA)
         glGenTextures(1, &fbo_picking_id_);
         glBindTexture(GL_TEXTURE_2D, fbo_picking_id_);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, window_width_, window_height_, 0, GL_RGBA, GL_FLOAT, nullptr);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, display_info_.window_width_, display_info_.window_height_, 0,
+                     GL_RGBA, GL_FLOAT, nullptr);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
@@ -963,25 +973,25 @@ namespace minimc {
     void Game::reset_screen_ui() {
         // Reset the vector of vertices
         screen_->reset();
-        screen_->update_ratio(aspect_ratio_);
+        screen_->update_ratio(display_info_.aspect_ratio_);
 
         screen_->add_screen();
         screen_->add_hotbar();
-        screen_->add_hotbar_selection_slot(selected_hotbar_slot_);
+        screen_->add_hotbar_selection_slot(hotbar_->selected_hotbar_slot);
         screen_->add_hotbar_item_slots();
 
         // Crosshair
         float x, y;
         if (mouse_.first_mouse || !mouse_.free_crosshair) {
-            x = static_cast<float>(window_width_) / 2;
-            y = static_cast<float>(window_height_) / 2;
+            x = static_cast<float>(display_info_.window_width_) / 2;
+            y = static_cast<float>(display_info_.window_height_) / 2;
             mouse_.first_mouse = false;
         } else {
             x = mouse_.last_x;
             y = mouse_.last_y;
         }
 
-        screen_->add_crosshair(window_width_, window_height_, x, y);
+        screen_->add_crosshair(display_info_.window_width_, display_info_.window_height_, x, y);
 
         // Update
         screen_vertices_ = screen_->get_vector();
@@ -989,7 +999,7 @@ namespace minimc {
 
     Game::Game() {
         // Initialization of GLFW
-        window_ = init_glfw();
+        display_info_.window_ = init_glfw();
         // Initialization of GLEW
         init_glew();
 
@@ -1054,15 +1064,15 @@ namespace minimc {
 
     int Game::loop() {
 
-        while (!glfwWindowShouldClose(window_)) {
+        while (!glfwWindowShouldClose(display_info_.window_)) {
             if (mouse_.focused == false) {
                 // Only wait for keyboard events when the window is not focused
                 glfwPollEvents();
                 continue;
             }
 
-            process_constant_movement_input(window_, render_camera_.get());
-            process_constant_movement_input(window_, screen_camera_.get());
+            process_constant_movement_input(display_info_.window_, render_camera_.get());
+            process_constant_movement_input(display_info_.window_, screen_camera_.get());
             update_cube_rotation_animation();
 
             if (world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]},
@@ -1098,12 +1108,12 @@ namespace minimc {
             // Get the data of the block focused by the cursor
             float pixel_block_face[4];
             if (mouse_.free_crosshair) {
-                x = static_cast<int>(mouse_.last_x) % window_width_;
-                y = window_height_ - static_cast<int>(mouse_.last_y) % window_height_;
+                x = static_cast<int>(mouse_.last_x) % display_info_.window_width_;
+                y = display_info_.window_height_ - static_cast<int>(mouse_.last_y) % display_info_.window_height_;
                 glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
             } else {
-                x = window_width_ / 2;
-                y = window_height_ - (window_height_ / 2);
+                x = display_info_.window_width_ / 2;
+                y = display_info_.window_height_ - (display_info_.window_height_ / 2);
                 glReadPixels(x, y, 1, 1, GL_RGBA, GL_FLOAT, &pixel_block_face);
             }
 
@@ -1144,7 +1154,7 @@ namespace minimc {
             // Draw the triangles
             glDrawArrays(GL_TRIANGLES, 0, screen_vertices_.size());
 
-            glfwSwapBuffers(window_);
+            glfwSwapBuffers(display_info_.window_);
             glfwPollEvents();
         }
 

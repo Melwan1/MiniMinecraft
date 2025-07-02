@@ -13,6 +13,7 @@ namespace minimc {
         int z;
         BlockType block_name;
         std::set<FaceType> faces;
+        int face_indexes[6] = {-1, -1, -1, -1, -1, -1};
 
         CubeInfo(int x, int y, int z, BlockType block_name);
         void add_face(FaceType face_type);

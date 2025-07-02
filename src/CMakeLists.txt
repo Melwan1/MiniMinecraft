@@ -5,6 +5,7 @@ target_sources(libmc PRIVATE
         camera.cc camera.hh
         mouse.cc mouse.hh
         vertex.cc vertex.hh
+        display_info.cc display_info.hh
         error_handling.hh)
 
 target_sources(main PRIVATE main.cc)
