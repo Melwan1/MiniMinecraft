@@ -739,18 +739,24 @@ namespace minimc {
 
     void Game::init_programs() {
         // Render Program
-        auto render_shaders = std::vector<std::unique_ptr<Shader>>();
+        std::vector<std::unique_ptr<Shader>> render_shaders;
         render_shaders.emplace_back(Shader::make_shader(GL_VERTEX_SHADER, "src/shaders/render.vert"));
         render_shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/shaders/render.frag"));
 
         render_program_ = Program::make_program(render_shaders);
 
         // Screen Quad Render Program used after the FBO
-        auto screen_shaders = std::vector<std::unique_ptr<Shader>>();
+        std::vector<std::unique_ptr<Shader>> screen_shaders;
         screen_shaders.emplace_back(Shader::make_shader(GL_VERTEX_SHADER, "src/shaders/screen_quad.vert"));
         screen_shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/shaders/screen_quad.frag"));
 
         screen_program_ = Program::make_program(screen_shaders);
+
+        std::vector<std::unique_ptr<Shader>> text_renderer_shaders;
+        text_renderer_shaders.emplace_back(Shader::make_shader(GL_VERTEX_SHADER, "src/shaders/text_render.vert"));
+        text_renderer_shaders.emplace_back(Shader::make_shader(GL_FRAGMENT_SHADER, "src/shaders/text_render.frag"));
+
+        text_renderer_program_ = Program::make_program(text_renderer_shaders);
     }
 
     void Game::init_uniform_locations() {
@@ -776,6 +782,9 @@ namespace minimc {
         for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
+
+        static std::vector<std::string> text_renderer_program_uniforms = {
+                "projection", "player_position", "scale", "fontTexture"} for (const std::string &uniform_name: {})
     }
 
     void Game::init_textures() {
@@ -932,6 +941,10 @@ namespace minimc {
 
         glBindVertexArray(0); // unbind
     }
+
+
+    void Game::render_text() const {}
+
 
     void Game::bind_render_program_textures() const {
         render_program_->use();

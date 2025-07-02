@@ -57,6 +57,8 @@ namespace minimc {
         void update_render_vao() const;
         void update_screen_vao() const;
 
+        void render_text() const;
+
         void bind_render_program_textures() const;
         void bind_screen_program_textures() const;
 
@@ -91,6 +93,7 @@ namespace minimc {
 
         std::unique_ptr<Program> render_program_;
         std::unique_ptr<Program> screen_program_;
+        std::unique_ptr<Program> text_renderer_program_;
 
         std::unique_ptr<TextureArray> block_texture_array_;
         std::unique_ptr<TextureManager> texture_manager_;
