@@ -20,6 +20,7 @@ namespace minimc {
         DEBUG_WOOL,
         DEBUG_BLOCK,
         OAK_LOG,
+        OAK_PLANK,
         SPAWNER,
     };
 

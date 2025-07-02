@@ -28,6 +28,7 @@ namespace minimc {
             {"oak_log", {{OAK_LOG, {SIDE}}}},
             {"oak_log_top", {{OAK_LOG, {SWITCH}}}},
             {"spawner", {{SPAWNER, {ALL}}}},
+            {"oak_planks", {{OAK_PLANK, {ALL}}}},
             {"cobblestone", {{COBBLESTONE, {ALL}}}},
     };
 
