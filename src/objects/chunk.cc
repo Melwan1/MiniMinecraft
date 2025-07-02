@@ -5,6 +5,10 @@
 namespace minimc {
 
     void Chunk::add_cube(int x, int y, int z, BlockType block_type) {
+        if (block_type == NO_BLOCK) {
+            return remove_cube(x, y, z);
+        }
+
         cubes_.insert_or_assign({x, y, z}, CubeInfo(x, y, z, block_type));
         // check if neighbors have faces and remove them
         static std::vector<std::tuple<int, int, int, FaceType, FaceType>> directions = {

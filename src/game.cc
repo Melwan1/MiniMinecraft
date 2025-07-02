@@ -153,8 +153,15 @@ namespace minimc {
 
                     // Delete a blocks
                     if (instant_break_mode_) {
-                        if (cubes_->remove_cube_at(selected_block_face_)) {
-                            render_vertices_ = cubes_->get_vector();
+                        // if (cubes_->remove_cube_at(selected_block_face_)) {
+                        //     render_vertices_ = cubes_->get_vector();
+                        //     update_render_vao();
+                        //
+                        //     std::cout << "Removed block" << std::endl;
+                        // }
+
+                        if (world_generator_->remove_cube_at(selected_block_face_)) {
+                            render_vertices_ = world_generator_->generate_vertices();
                             update_render_vao();
 
                             std::cout << "Removed block" << std::endl;
@@ -177,10 +184,20 @@ namespace minimc {
                 if (mouse_.focused) {
 
                     // Create a new block
-                    if (cubes_->add_cube_next_to(selected_block_face_, hotbar_->slots[selected_hotbar_slot_].block)) {
-                        render_vertices_ = cubes_->get_vector();
-                        update_render_vao();
+                    // if (cubes_->add_cube_next_to(selected_block_face_, hotbar_->slots[selected_hotbar_slot_].block))
+                    // {
+                    //     render_vertices_ = cubes_->get_vector();
+                    //     update_render_vao();
+                    //
+                    //     std::cout << "Added block" << std::endl;
+                    // }
 
+                    if (world_generator_->add_cube_next_to(selected_block_face_,
+                                                           hotbar_->slots[selected_hotbar_slot_].block,
+                                                           static_cast<FaceType>(selected_block_face_[3]))) {
+                        render_vertices_ = world_generator_->generate_vertices();
+
+                        update_render_vao();
                         std::cout << "Added block" << std::endl;
                     }
                 }
@@ -195,8 +212,12 @@ namespace minimc {
                 if (mouse_.focused) {
 
                     // Add the selected block to the current hotbar slot
-                    if (const auto cube_info = cubes_->get_cube_info(selected_block_face_)) {
-                        update_hotbar_item_slot(selected_hotbar_slot_, cube_info->cube_type, NO_ITEM, 1);
+                    // if (const auto cube_info = cubes_->get_cube_info(selected_block_face_)) {
+                    //     update_hotbar_item_slot(selected_hotbar_slot_, cube_info->cube_type, NO_ITEM, 1);
+                    // }
+
+                    if (const auto cube_info = world_generator_->get_cube_info(selected_block_face_)) {
+                        update_hotbar_item_slot(selected_hotbar_slot_, cube_info->block_name, NO_ITEM, 1);
                     }
                 }
             }
@@ -494,7 +515,8 @@ namespace minimc {
             }
 
             // No cube clicked
-            auto cube_clicked_info = cubes_->get_cube_info(selected_block_face_);
+            // auto cube_clicked_info = cubes_->get_cube_info(selected_block_face_);
+            auto cube_clicked_info = world_generator_->get_cube_info(selected_block_face_);
             if (!cube_clicked_info.has_value()) {
                 block_hit = false;
                 update_block_destroy_stage(-1);
@@ -518,8 +540,10 @@ namespace minimc {
                 update_block_destroy_stage(-1);
 
                 // Actually delete the block
-                if (cubes_->remove_cube_at(selected_block_face_)) {
-                    render_vertices_ = cubes_->get_vector();
+                // if (cubes_->remove_cube_at(selected_block_face_)) {
+                // render_vertices_ = cubes_->get_vector();
+                if (world_generator_->remove_cube_at(selected_block_face_)) {
+                    render_vertices_ = world_generator_->generate_vertices();
                     update_render_vao();
 
                     std::cout << "Removed block" << std::endl;

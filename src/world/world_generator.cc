@@ -2,8 +2,11 @@
 
 #include <cmath>
 #include <iostream>
+#include <optional>
 
 #include <objects/chunk.hh>
+
+#include "math/vector.hh"
 
 namespace minimc {
 
@@ -13,12 +16,16 @@ namespace minimc {
         texture_array_ = texture_array;
     }
 
+    std::pair<int, int> WorldGenerator::chunk_position_of_block(const float x, const float z) {
+        return std::pair{
+                static_cast<int>(std::floor(x / CHUNK_SIZE)) * CHUNK_SIZE,
+                static_cast<int>(std::floor(z / CHUNK_SIZE)) * CHUNK_SIZE,
+        };
+    }
+
     bool WorldGenerator::load_chunks_around_player(const std::pair<float, float> &player_position,
                                                    const int render_distance) {
-        const std::pair player_chunk_position = {
-                static_cast<int>(std::floor(player_position.first / CHUNK_SIZE)) * CHUNK_SIZE,
-                static_cast<int>(std::floor(player_position.second / CHUNK_SIZE)) * CHUNK_SIZE,
-        };
+        const auto player_chunk_position = chunk_position_of_block(player_position.first, player_position.second);
 
         // Chunks already loaded if the player has not changed chunk
         if (player_chunk_position == player_chunk_position_) {
@@ -48,7 +55,41 @@ namespace minimc {
         generate_chunks(loaded_chunks);
 
         return true;
-    };
+    }
+
+    bool WorldGenerator::add_cube_next_to(math::Vector3 cube_position, BlockType block_type, FaceType face) {
+        const int x = static_cast<int>(cube_position[0]);
+        const int y = static_cast<int>(cube_position[1]);
+        const int z = static_cast<int>(cube_position[2]);
+
+        const std::pair<int, int> block_chunk_position = chunk_position_of_block(x, z);
+        const std::tuple int_cube_position{x, y, z};
+
+        generated_chunks_[block_chunk_position].add_cube_next_to(x, y, z, block_type, face);
+
+        CubeInfo cube_info = generated_chunks_[block_chunk_position].get_cubes().at(int_cube_position);
+
+        // FIXME
+
+        return true;
+    }
+
+    bool WorldGenerator::remove_cube_at(math::Vector3 cube_position) { return add_cube_at(cube_position, NO_BLOCK); }
+
+    bool WorldGenerator::add_cube_at(math::Vector3 cube_position, BlockType block_type) {
+        const int x = static_cast<int>(cube_position[0]);
+        const int y = static_cast<int>(cube_position[1]);
+        const int z = static_cast<int>(cube_position[2]);
+
+        const std::pair<int, int> block_chunk_position = chunk_position_of_block(x, z);
+
+        generated_chunks_[block_chunk_position].add_cube(x, y, z, block_type);
+        // const std::tuple int_cube_position{x, y, z};
+        
+        // FIXME
+
+        return true;
+    }
 
     void WorldGenerator::generate_chunks(const std::vector<std::pair<int, int>> &chunks) {
         for (auto chunk_position: chunks) {
@@ -159,6 +200,26 @@ namespace minimc {
 
         vertices_ = vertices;
         return vertices;
+    }
+
+    std::optional<CubeInfo> WorldGenerator::get_cube_info(math::Vector4 cube_position) {
+        const int x = static_cast<int>(cube_position[0]);
+        const int y = static_cast<int>(cube_position[1]);
+        const int z = static_cast<int>(cube_position[2]);
+
+        const std::pair<int, int> block_chunk_position = chunk_position_of_block(x, z);
+
+        if (!generated_chunks_.contains(block_chunk_position)) {
+            return std::nullopt;
+        }
+
+        const std::tuple int_cube_position{x, y, z};
+
+        if (!generated_chunks_.at(block_chunk_position).get_cubes().contains(int_cube_position)) {
+            return std::nullopt;
+        }
+
+        return generated_chunks_.at(block_chunk_position).get_cubes().at(int_cube_position);
     }
 
 } // namespace minimc
