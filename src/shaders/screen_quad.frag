@@ -23,7 +23,7 @@ int PADDED_CHAR_HEIGHT = CHAR_HEIGHT + 1;
 
 // represent each pixel line by an bitmap integer
 // because each row has 5 pixels, each element goes from 0 to 31 and the bit of index i represents if the pixel at index i is lit.
-const int font_data[36 * 7] = int[](
+const int font_data[37 * 7] = int[](
 // integers from 0 to 9
 14, 17, 17, 17, 17, 17, 14,
 4, 12, 4, 4, 4, 4, 14,
@@ -34,39 +34,40 @@ const int font_data[36 * 7] = int[](
 6, 8, 16, 30, 17, 17, 14,
 31, 1, 2, 4, 8, 8, 8,
 14, 17, 17, 14, 17, 17, 14,
+0, 0, 0, 0, 0, 0, 0, // 9 - fixme
 // letters from A to Z
-14, 17, 17, 15, 1, 2, 12,
-14, 17, 17, 31, 17, 17, 17,
-30, 17, 17, 30, 17, 17, 30,
-14, 17, 16, 16, 16, 17, 14,
-28, 18, 17, 17, 17, 18, 28,
-31, 16, 16, 30, 16, 16, 31,
-31, 16, 16, 30, 16, 16, 16,
-17, 17, 17, 31, 17, 17, 17,
-14, 4, 4, 4, 4, 4, 14,
-16, 16, 16, 16, 16, 16, 31,
-17, 27, 21, 17, 17, 17, 17,
-17, 25, 21, 19, 17, 17, 17,
-14, 17, 17, 17, 17, 17, 14,
-30, 17, 17, 30, 16, 16, 16,
-30, 17, 17, 30, 20, 18, 17,
-14, 17, 16, 14, 1, 17, 14,
-31, 4, 4, 4, 4, 4, 4,
-17, 17, 17, 17, 17, 17, 14,
-17, 17, 10, 4, 10, 17, 17,
-17, 17, 10, 4, 4, 4, 4,
-31, 1, 2, 4, 8, 16, 31,
+14, 17, 17, 15, 1, 2, 12, // A = 10
+14, 17, 17, 31, 17, 17, 17, // B = 11
+30, 17, 17, 30, 17, 17, 30, // C = 12
+14, 17, 16, 16, 16, 17, 14, // D = 13
+28, 18, 17, 17, 17, 18, 28, // E = 14
+31, 16, 16, 30, 16, 16, 31, // F = 15
+31, 16, 16, 30, 16, 16, 16, // G = 16
+17, 17, 17, 31, 17, 17, 17, // H = 17
+14, 4, 4, 4, 4, 4, 14, // I = 18
+16, 16, 16, 16, 16, 16, 31, // J = 19
+17, 27, 21, 17, 17, 17, 17, // K = 20
+17, 25, 21, 19, 17, 17, 17, // L = 21
+14, 17, 17, 17, 17, 17, 14, // M = 22
+30, 17, 17, 30, 16, 16, 16, // N = 23
+30, 17, 17, 30, 20, 18, 17, // O = 24
+14, 17, 16, 14, 1, 17, 14, // P = 25
+31, 4, 4, 4, 4, 4, 4, // Q = 26
+17, 17, 17, 17, 17, 17, 14, // R = 27
+17, 17, 10, 4, 10, 17, 17, // S = 28
+17, 17, 10, 4, 4, 4, 4, // T = 29
+31, 1, 2, 4, 8, 16, 31, // U = 30
 // other characters : ' ', ':', '.', '-', '+', '/'
-0, 0, 0, 0, 0, 0, 0,
-0, 12, 12, 0, 12, 12, 0,
-0, 0, 0, 0, 0, 12, 12,
-0, 0, 0, 14, 0, 0, 0,
-0, 4, 4, 31, 4, 4, 0,
-1, 2, 2, 4, 8, 8, 16
+0, 0, 0, 0, 0, 0, 0, // whitespace = 31
+0, 12, 12, 0, 12, 12, 0, // colon = 32
+0, 0, 0, 0, 0, 12, 12, // dot = 33
+0, 0, 0, 14, 0, 0, 0, // minus = 34
+0, 4, 4, 31, 4, 4, 0, // plus = 35
+1, 2, 2, 4, 8, 8, 16 // divide = 36
 );
 
 bool isPixelLit(int char_index, int pixel_x, int pixel_y) {
-    if (char_index < 0 || char_index >= 36 || pixel_x < 0 || pixel_x >= CHAR_WIDTH || pixel_y < 0 || pixel_y >= CHAR_HEIGHT) {
+    if (char_index < 0 || char_index >= 37 || pixel_x < 0 || pixel_x >= CHAR_WIDTH || pixel_y < 0 || pixel_y >= CHAR_HEIGHT) {
         return false;
     }
     int row_data = font_data[char_index * CHAR_HEIGHT + CHAR_HEIGHT - pixel_y - 1];
@@ -74,8 +75,8 @@ bool isPixelLit(int char_index, int pixel_x, int pixel_y) {
 }
 
 vec4 renderText(vec2 screen_pos, int text_start_x, int text_start_y, int text_scale) {
-    int text[9] = int[](19, 17, 20, 14, 12, 23, 10, 15, 25);// MINECRAFT
-    int text_size = 9;
+    int text[10] = int[](25, 24, 28, 18, 29, 18, 24, 23, 32, 31); // POSITION: 
+    int text_size = 10;
 
     int pixel_x = int(screen_pos.x);
     int pixel_y = int(screen_pos.y);

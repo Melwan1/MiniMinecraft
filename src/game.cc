@@ -1012,7 +1012,7 @@ namespace minimc {
 
         // Initialize the cameras
         render_camera_ =
-                Camera::make_unique({0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+                Camera::make_unique({0.0f, 6.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
 
         world_generator_ = SuperFlatWorldGenerator::make_unique(block_texture_array_.get());
         world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]}, 2);

@@ -155,7 +155,7 @@ namespace minimc {
 
         const Chunk::cube_points_positions_map_type cube_points_positions_map = Chunk::get_cube_points_positions();
         std::vector<Vertex> vertices;
-        for (const auto loaded_chunk_position: loaded_chunks_) {
+        for (const auto& loaded_chunk_position: loaded_chunks_) {
             for (const auto &[cube_position, cube_info]: generated_chunks_[loaded_chunk_position].get_cubes()) {
                 // add every face. For every face, add every point in that face
                 for (FaceType face_type: cube_info.faces) {
