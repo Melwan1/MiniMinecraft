@@ -8,6 +8,7 @@
 #include <camera.hh>
 #include <program.hh>
 #include <shader.hh>
+#include <thread>
 #include <vertex.hh>
 
 #include <hud/screen.hh>
@@ -1079,7 +1080,26 @@ namespace minimc {
 
     std::unique_ptr<Game> Game::make_unique() { return std::make_unique<Game>(); }
 
+    void Game::loading_chunk_thread() {
+        chunk_loader_thread_ = std::thread([this]() {
+            while (!glfwWindowShouldClose(display_info_.window_)) {
+                auto camera_pos = std::pair<float, float>(render_camera_->origin[0], render_camera_->origin[2]);
+
+                if (world_generator_->load_chunks_around_player(camera_pos, 2)) {
+                    std::lock_guard<std::mutex> lock(chunk_mutex_);
+                    loading_chunk_update_needed_ = true;
+                }
+
+                // Don't check it thaaat often
+                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+            }
+        });
+    }
+
     int Game::loop() {
+
+        // Launch the thread for the loading chunks
+        loading_chunk_thread();
 
         while (!glfwWindowShouldClose(display_info_.window_)) {
             if (mouse_.focused == false) {
@@ -1091,6 +1111,14 @@ namespace minimc {
             process_constant_movement_input(display_info_.window_, render_camera_.get());
             process_constant_movement_input(display_info_.window_, screen_camera_.get());
             update_cube_rotation_animation();
+
+            // Only do it if the chunks are loaded
+            if (loading_chunk_update_needed_) {
+                std::lock_guard<std::mutex> lock(chunk_mutex_);
+                render_vertices_ = world_generator_->get_vertices();
+                update_render_vao();
+                loading_chunk_update_needed_ = false;
+            }
 
             if (world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]},
                                                             2)) {

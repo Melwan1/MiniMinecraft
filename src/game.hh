@@ -2,7 +2,9 @@
 
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
+#include <atomic>
 #include <memory>
+#include <thread>
 #include <vector>
 
 #include "camera.hh"
@@ -22,11 +24,6 @@ namespace minimc {
 
     class Game {
     public:
-        unsigned int get_window_width() const;
-        unsigned int get_window_height() const;
-        float get_aspect_ratio() const;
-        TextureManager *get_texture_manager() const;
-
         static void framebuffer_size_callback_dispatch(GLFWwindow *window, int width, int height);
         static void mouse_cursor_callback_dispatch(GLFWwindow *window, double x, double y);
         static void mouse_button_callback_dispatch(GLFWwindow *window, int button, int action, int mods);
@@ -76,6 +73,7 @@ namespace minimc {
 
         Game();
         static std::unique_ptr<Game> make_unique();
+        void loading_chunk_thread();
 
         int loop();
 
@@ -113,5 +111,10 @@ namespace minimc {
         GLuint fbo_, fbo_texture_id_, fbo_depth_id_, fbo_picking_id_;
 
         bool instant_break_mode_ = false;
+
+        // Thread fields
+        std::thread chunk_loader_thread_;
+        std::atomic<bool> loading_chunk_update_needed_ = false;
+        std::mutex chunk_mutex_;
     };
 } // namespace minimc

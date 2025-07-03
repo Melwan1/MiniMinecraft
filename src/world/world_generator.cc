@@ -100,7 +100,7 @@ namespace minimc {
 
         const std::set<std::pair<int, int>> chunks_to_unload = loaded_chunks_;
 
-        // unload_chunks(chunks_to_unload);
+        unload_chunks(chunks_to_unload);
 
         loaded_chunks_ = will_be_loaded_chunks;
 
