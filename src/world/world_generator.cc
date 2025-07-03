@@ -168,52 +168,50 @@ namespace minimc {
 
     void WorldGenerator::init_structures() {
         std::pair<int, int> structure_chunk = {0, 0};
+        generate_chunks({structure_chunk});
+
         for (int height = 5; height <= 8; height++) {
-            generated_chunks_[structure_chunk].add_cube(1, height, 1, BlockType::OAK_LOG);
-            generated_chunks_[structure_chunk].add_cube(2, height, 1, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(3, height, 1, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(4, height, 1, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(5, height, 1, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(6, height, 1, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(7, height, 1, BlockType::OAK_LOG);
-            generated_chunks_[structure_chunk].add_cube(7, height, 2, BlockType::COBBLESTONE);
-            generated_chunks_[structure_chunk].add_cube(7, height, 3, BlockType::COBBLESTONE);
+            generated_chunks_[structure_chunk].add_cube_at(1, height, 1, BlockType::OAK_LOG, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(2, height, 1, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(3, height, 1, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(4, height, 1, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(5, height, 1, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(6, height, 1, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(7, height, 1, BlockType::OAK_LOG, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(7, height, 2, BlockType::COBBLESTONE, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(7, height, 3, BlockType::COBBLESTONE, nullptr);
             if (height >= 7) {
-                generated_chunks_[structure_chunk].add_cube(7, height, 4, BlockType::COBBLESTONE);
+                generated_chunks_[structure_chunk].add_cube_at(7, height, 4, BlockType::COBBLESTONE, nullptr);
             }
-            generated_chunks_[structure_chunk].add_cube(7, height, 5, BlockType::COBBLESTONE);
-            generated_chunks_[structure_chunk].add_cube(7, height, 6, BlockType::COBBLESTONE);
-            generated_chunks_[structure_chunk].add_cube(7, height, 7, BlockType::OAK_LOG);
-            generated_chunks_[structure_chunk].add_cube(6, height, 7, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(5, height, 7, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(4, height, 7, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(3, height, 7, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(2, height, 7, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(1, height, 7, BlockType::OAK_LOG);
-            generated_chunks_[structure_chunk].add_cube(1, height, 6, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(1, height, 5, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(1, height, 4, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(1, height, 3, BlockType::OAK_PLANK);
-            generated_chunks_[structure_chunk].add_cube(1, height, 2, BlockType::OAK_PLANK);
+            generated_chunks_[structure_chunk].add_cube_at(7, height, 5, BlockType::COBBLESTONE, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(7, height, 6, BlockType::COBBLESTONE, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(7, height, 7, BlockType::OAK_LOG, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(6, height, 7, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(5, height, 7, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(4, height, 7, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(3, height, 7, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(2, height, 7, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(1, height, 7, BlockType::OAK_LOG, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(1, height, 6, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(1, height, 5, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(1, height, 4, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(1, height, 3, BlockType::OAK_PLANK, nullptr);
+            generated_chunks_[structure_chunk].add_cube_at(1, height, 2, BlockType::OAK_PLANK, nullptr);
         }
         for (int x = 1; x <= 7; x++) {
             for (int z = 1; z <= 7; z++) {
                 if ((x == 1 || x == 7) && (z == 1 || z == 7)) {
-                    generated_chunks_[structure_chunk].add_cube(x, 9, z, BlockType::RED_MUSHROOM);
+                    generated_chunks_[structure_chunk].add_cube_at(x, 9, z, BlockType::RED_MUSHROOM, nullptr);
                 } else {
-                    generated_chunks_[structure_chunk].add_cube(x, 9, z, BlockType::BLUE_WOOL);
+                    generated_chunks_[structure_chunk].add_cube_at(x, 9, z, BlockType::BLUE_WOOL, nullptr);
                 }
             }
         }
     }
 
-    const std::map<std::pair<int, int>, Chunk> &WorldGenerator::get_generated_chunks() const {
-        return generated_chunks_;
-    }
-
     std::map<std::pair<int, int>, Chunk> *WorldGenerator::get_generated_chunks() { return &generated_chunks_; }
 
-    const std::vector<FaceType> WorldGenerator::get_face_alternatives(FaceType face_type) {
+    const std::vector<FaceType> WorldGenerator::get_face_alternatives(const FaceType face_type) {
         switch (face_type) {
             case FaceType::FRONT:
             case FaceType::BACK:
