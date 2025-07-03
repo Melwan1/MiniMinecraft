@@ -3,6 +3,7 @@
 #include <GL/glew.h>
 #include <GLFW/glfw3.h>
 #include <atomic>
+#include <future>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -90,7 +91,7 @@ namespace minimc {
 
         std::unique_ptr<WorldGenerator> world_generator_;
         // std::unique_ptr<Cube> cubes_;
-        std::vector<Vertex> *render_vertices_;
+        std::vector<Vertex> render_vertices_;
 
         std::unique_ptr<Screen> screen_;
         std::vector<ScreenVertex> screen_vertices_;
@@ -121,8 +122,12 @@ namespace minimc {
         bool instant_break_mode_ = false;
 
         // Thread fields
-        std::thread chunk_loader_thread_;
+        std::atomic<bool> loading_chunks_running_ = false;
+        std::atomic<bool> modifications_running = false;
+
         std::atomic<bool> loading_chunk_update_needed_ = false;
-        std::mutex chunk_mutex_;
+        std::atomic<bool> modification_needed_ = false;
+
+        std::thread chunk_loader_thread_;
     };
 } // namespace minimc

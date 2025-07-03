@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <functional>
 #include <optional>
 #include <set>
@@ -34,7 +35,7 @@ namespace minimc {
         bool add_cube_at(math::Vector3 cube_position, BlockType block_type);
 
         std::map<std::pair<int, int>, Chunk> &get_generated_chunks() const;
-        std::vector<Vertex> *get_vertices();
+        std::vector<Vertex> get_vertices();
 
         std::optional<CubeInfo> get_cube_info(math::Vector4 cube_position);
 
@@ -43,6 +44,8 @@ namespace minimc {
 
         void add_cube(CubeInfo &cube_info);
         void add_face(CubeInfo &cube_info, FaceType face_type);
+
+        void do_pending_modifications();
 
         static const std::vector<FaceType> get_face_alternatives(FaceType face_type);
         static int get_value_at_tuple_index(std::tuple<int, int, int> tuple, int index);
@@ -54,6 +57,14 @@ namespace minimc {
         std::function<BlockType(int, int, int)> base_generator_;
         TextureArray *texture_array_;
         std::vector<Vertex> vertices_;
+
+        struct Modification {
+            std::pair<int, int> chunk_position;
+            int x, y, z;
+            BlockType block_type;
+        };
+
+        std::vector<Modification> pending_modifications_;
     };
 
 } // namespace minimc

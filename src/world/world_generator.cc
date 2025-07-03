@@ -134,7 +134,11 @@ namespace minimc {
 
         const std::pair<int, int> block_chunk_position = chunk_position_of_block(x, z);
 
-        return generated_chunks_[block_chunk_position].add_cube_at(x, y, z, block_type, this);
+        pending_modifications_.emplace_back(block_chunk_position, x, y, z, block_type);
+
+        return true;
+
+        // return generated_chunks_[block_chunk_position].add_cube_at(x, y, z, block_type, this);
     }
 
     void WorldGenerator::generate_chunks(const std::vector<std::pair<int, int>> &chunks) {
@@ -239,7 +243,7 @@ namespace minimc {
         }
     }
 
-    std::vector<Vertex> *WorldGenerator::get_vertices() { return &vertices_; }
+    std::vector<Vertex> WorldGenerator::get_vertices() { return vertices_; }
 
     std::optional<CubeInfo> WorldGenerator::get_cube_info(math::Vector4 cube_position) {
         const int x = static_cast<int>(cube_position[0]);
@@ -351,6 +355,14 @@ namespace minimc {
                     std::get<2>(cube_points_positions_map.at(face_type).at(face_index_vector[i])) + cube_info.z,
                     cube_info.x, cube_info.y, cube_info.z, u_vector[i], v_vector[i], texture_index, face_type);
         }
+    }
+
+    void WorldGenerator::do_pending_modifications() {
+        for (auto [chunk_position, x, y, z, block_type]: pending_modifications_) {
+            generated_chunks_[chunk_position].add_cube_at(x, y, z, block_type, this);
+        }
+
+        pending_modifications_.clear();
     }
 
 } // namespace minimc

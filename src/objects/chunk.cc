@@ -86,7 +86,7 @@ namespace minimc {
                 {1, 0, 0, FaceType::LEFT},   {0, 1, 0, FaceType::BOTTOM}, {0, 0, 1, FaceType::FRONT},
                 {-1, 0, 0, FaceType::RIGHT}, {0, -1, 0, FaceType::TOP},   {0, 0, -1, FaceType::BACK}};
 
-        int vertices_index = world_generator->get_vertices()->size() / VERTICES_PER_FACE;
+        int vertices_index = world_generator->get_vertices().size() / VERTICES_PER_FACE;
 
         for (const auto &direction: directions) {
             // Check if the neighbour cubes exist

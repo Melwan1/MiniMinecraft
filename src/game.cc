@@ -6,6 +6,7 @@
 #include <memory>
 
 #include <camera.hh>
+#include <mutex>
 #include <program.hh>
 #include <shader.hh>
 #include <thread>
@@ -163,8 +164,9 @@ namespace minimc {
                         // }
 
                         if (world_generator_->remove_cube_at(selected_block_face_)) {
-                            render_vertices_ = world_generator_->get_vertices();
-                            update_render_vao();
+                            modification_needed_ = true;
+                            // render_vertices_ = world_generator_->get_vertices();
+                            // update_render_vao();
 
                             std::cout << "Removed block" << std::endl;
                         }
@@ -195,12 +197,15 @@ namespace minimc {
                     //     std::cout << "Added block" << std::endl;
                     // }
 
+                    // Waiting for the pending modifications to end
+                    while (modifications_running) {
+                        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                    }
+
                     if (world_generator_->add_cube_next_to(selected_block_face_,
                                                            hotbar_->slots[hotbar_->selected_hotbar_slot].block,
                                                            static_cast<FaceType>(selected_block_face_[3]))) {
-                        render_vertices_ = world_generator_->get_vertices();
-
-                        update_render_vao();
+                        modification_needed_ = true;
                         std::cout << "Added block" << std::endl;
                     }
                 }
@@ -548,8 +553,9 @@ namespace minimc {
                 // if (cubes_->remove_cube_at(selected_block_face_)) {
                 // render_vertices_ = cubes_->get_vector();
                 if (world_generator_->remove_cube_at(selected_block_face_)) {
-                    render_vertices_ = world_generator_->get_vertices();
-                    update_render_vao();
+                    modification_needed_ = true;
+                    // render_vertices_ = world_generator_->get_vertices();
+                    // update_render_vao();
 
                     std::cout << "Removed block" << std::endl;
                 }
@@ -856,7 +862,7 @@ namespace minimc {
 
         glBindVertexArray(render_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
-        glBufferData(GL_ARRAY_BUFFER, render_vertices_->size() * sizeof(Vertex), render_vertices_->data(),
+        glBufferData(GL_ARRAY_BUFFER, render_vertices_.size() * sizeof(Vertex), render_vertices_.data(),
                      GL_STATIC_DRAW);
 
         // vec3 float position
@@ -927,7 +933,7 @@ namespace minimc {
 
         glBindVertexArray(render_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
-        glBufferData(GL_ARRAY_BUFFER, render_vertices_->size() * sizeof(Vertex), render_vertices_->data(),
+        glBufferData(GL_ARRAY_BUFFER, render_vertices_.size() * sizeof(Vertex), render_vertices_.data(),
                      GL_STATIC_DRAW);
 
         glBindVertexArray(0); // unbind
@@ -945,6 +951,8 @@ namespace minimc {
     }
 
     void Game::init_render_text_buffers() {
+        text_renderer_program_->use();
+
         glGenVertexArrays(1, &render_text_vao_);
         glGenBuffers(1, &render_text_vbo_);
 
@@ -1048,7 +1056,7 @@ namespace minimc {
 
         glBindBuffer(GL_ARRAY_BUFFER, render_text_vbo_);
         glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
-        glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 2);
+        glDrawArrays(GL_TRIANGLES, 0, vertices.size());
         glBindVertexArray(0);
         glBindTexture(GL_TEXTURE_2D, 0);
         glDisable(GL_BLEND);
@@ -1194,15 +1202,22 @@ namespace minimc {
     void Game::loading_chunk_thread() {
         chunk_loader_thread_ = std::thread([this]() {
             while (!glfwWindowShouldClose(display_info_.window_)) {
-                auto camera_pos = std::pair<float, float>(render_camera_->origin[0], render_camera_->origin[2]);
+                auto pos = std::pair<float, float>(render_camera_->origin[0], render_camera_->origin[2]);
 
-                if (world_generator_->load_chunks_around_player(camera_pos, 2)) {
-                    std::lock_guard<std::mutex> lock(chunk_mutex_);
-                    loading_chunk_update_needed_ = true;
+                while (modifications_running) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
                 }
 
-                // Don't check it thaaat often
-                std::this_thread::sleep_for(std::chrono::milliseconds(500));
+                if (!loading_chunk_update_needed_) {
+
+                    loading_chunks_running_ = true;
+                    if (world_generator_->load_chunks_around_player(pos, 2)) {
+                        loading_chunk_update_needed_ = true;
+                    }
+                    loading_chunks_running_ = false;
+                }
+
+                std::this_thread::sleep_for(std::chrono::milliseconds(1000));
             }
         });
     }
@@ -1224,10 +1239,14 @@ namespace minimc {
             update_cube_rotation_animation();
 
             // Only do it once the chunks are loaded
-            if (loading_chunk_update_needed_) {
-                std::lock_guard<std::mutex> lock(chunk_mutex_);
+            if (!loading_chunks_running_ && (loading_chunk_update_needed_ || modification_needed_)) {
+                modifications_running = true;
+                world_generator_->do_pending_modifications();
                 render_vertices_ = world_generator_->get_vertices();
                 update_render_vao();
+                modifications_running = false;
+
+                modification_needed_ = false;
                 loading_chunk_update_needed_ = false;
             }
 
@@ -1249,7 +1268,7 @@ namespace minimc {
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             // Draw the triangles
-            glDrawArrays(GL_TRIANGLES, 0, render_vertices_->size());
+            glDrawArrays(GL_TRIANGLES, 0, render_vertices_.size());
 
             // Read FBO for picking ids
             glReadBuffer(GL_COLOR_ATTACHMENT1);
