@@ -284,8 +284,6 @@ namespace minimc {
                     mouse_.free_crosshair = true;
 
                     glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
-                    // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN);
-                    // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_CAPTURED);
 
                     // Put back the crosshair in the middle
                     mouse_.last_x = static_cast<float>(display_info_.window_width_) / 2;
@@ -1112,18 +1110,12 @@ namespace minimc {
             process_constant_movement_input(display_info_.window_, screen_camera_.get());
             update_cube_rotation_animation();
 
-            // Only do it if the chunks are loaded
+            // Only do it once the chunks are loaded
             if (loading_chunk_update_needed_) {
                 std::lock_guard<std::mutex> lock(chunk_mutex_);
                 render_vertices_ = world_generator_->get_vertices();
                 update_render_vao();
                 loading_chunk_update_needed_ = false;
-            }
-
-            if (world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]},
-                                                            2)) {
-                render_vertices_ = world_generator_->get_vertices();
-                update_render_vao();
             }
 
             glEnable(GL_CULL_FACE);
