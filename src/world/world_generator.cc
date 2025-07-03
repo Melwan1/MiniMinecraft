@@ -172,7 +172,7 @@ namespace minimc {
 
     void WorldGenerator::init_structures() {
         std::pair<int, int> structure_chunk = {0, 0};
-        generate_chunks({structure_chunk});
+        generate_chunks({structure_chunk, {16, 0}, {16, -16}, {0, -16}, {0, 16}});
 
         for (int height = 5; height <= 8; height++) {
             generated_chunks_[structure_chunk].add_cube_at(1, height, 1, BlockType::OAK_LOG, nullptr);
@@ -216,28 +216,28 @@ namespace minimc {
 
         // P
 
-        generated_chunks_[structure_chunk].add_cube_at(4, 11, -9, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 12, -9, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 13, -9, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 14, -9, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 15, -9, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 16, -9, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 17, -9, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 14, -8, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 14, -7, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 14, -6, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 14, -5, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 17, -8, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 17, -7, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 17, -6, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 17, -5, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 15, -5, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 16, -5, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 11, -9, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 12, -9, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 13, -9, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 14, -9, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 15, -9, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 16, -9, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 17, -9, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 14, -8, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 14, -7, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 14, -6, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 14, -5, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 17, -8, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 17, -7, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 17, -6, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 17, -5, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 15, -5, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 16, -5, BlockType::DEBUG_WOOL, nullptr);
 
         // O
 
-        generated_chunks_[structure_chunk].add_cube_at(4, 11, -2, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 11, -1, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 11, -2, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 11, -1, BlockType::DEBUG_WOOL, nullptr);
         generated_chunks_[structure_chunk].add_cube_at(4, 11, 0, BlockType::DEBUG_WOOL, nullptr);
         generated_chunks_[structure_chunk].add_cube_at(4, 11, 1, BlockType::DEBUG_WOOL, nullptr);
         generated_chunks_[structure_chunk].add_cube_at(4, 11, 2, BlockType::DEBUG_WOOL, nullptr);
@@ -247,11 +247,11 @@ namespace minimc {
         generated_chunks_[structure_chunk].add_cube_at(4, 15, 2, BlockType::DEBUG_WOOL, nullptr);
         generated_chunks_[structure_chunk].add_cube_at(4, 15, 1, BlockType::DEBUG_WOOL, nullptr);
         generated_chunks_[structure_chunk].add_cube_at(4, 15, 0, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 15, -1, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 15, -2, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 14, -2, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 13, -2, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 12, -2, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 15, -1, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 15, -2, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 14, -2, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 13, -2, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, -16}].add_cube_at(4, 12, -2, BlockType::DEBUG_WOOL, nullptr);
 
         // G
 
@@ -281,11 +281,11 @@ namespace minimc {
         generated_chunks_[structure_chunk].add_cube_at(4, 11, 13, BlockType::DEBUG_WOOL, nullptr);
         generated_chunks_[structure_chunk].add_cube_at(4, 11, 14, BlockType::DEBUG_WOOL, nullptr);
         generated_chunks_[structure_chunk].add_cube_at(4, 11, 15, BlockType::DEBUG_WOOL, nullptr);
-        generated_chunks_[structure_chunk].add_cube_at(4, 11, 16, BlockType::DEBUG_WOOL, nullptr);
+        generated_chunks_[{0, 16}].add_cube_at(4, 11, 16, BlockType::DEBUG_WOOL, nullptr);
 
         for (int i = 0; i < static_cast<int>(BlockType::ALWAYS_AT_END_ENUM_SIZE); i++) {
-            generated_chunks_[structure_chunk].add_cube_at(i + 8, 5, 12, static_cast<BlockType>(i), nullptr);
-            generated_chunks_[structure_chunk].add_cube_at(i + 8, 5, -4, static_cast<BlockType>(i), nullptr);
+            generated_chunks_[{(i + 8) / 16 * 16, 0}].add_cube_at(i + 8, 5, 12, static_cast<BlockType>(i), nullptr);
+            generated_chunks_[{(i + 8) / 16 * 16, -16}].add_cube_at(i + 8, 5, -4, static_cast<BlockType>(i), nullptr);
         }
     }
 
