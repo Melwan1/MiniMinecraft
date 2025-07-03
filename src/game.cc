@@ -165,25 +165,17 @@ namespace minimc {
             if (action == GLFW_RELEASE && mouse_left_click_state == GLFW_PRESS) {
                 // Window is focused -> mouse will be visible and game "stopped"
                 if (mouse_.focused) {
-                    // glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
-                    // global_mouse_.focused = false;
-                    // global_mouse_.first_mouse = true;
 
-                    // Delete a blocks
+                    // Delete a blocks instantly if the mode is on
                     if (instant_break_mode_) {
-                        // if (cubes_->remove_cube_at(selected_block_face_)) {
-                        //     render_vertices_ = cubes_->get_vector();
-                        //     update_render_vao();
-                        //
-                        //     std::cout << "Removed block" << std::endl;
-                        // }
+
+                        // Waiting for the pending modifications to end
+                        while (modifications_running) {
+                            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                        }
 
                         if (world_generator_->remove_cube_at(selected_block_face_)) {
                             modification_needed_ = true;
-                            // render_vertices_ = world_generator_->get_vertices();
-                            // update_render_vao();
-
-                            std::cout << "Removed block" << std::endl;
                         }
                     }
                 }
@@ -203,15 +195,6 @@ namespace minimc {
                 if (mouse_.focused) {
 
                     // Create a new block
-                    // if (cubes_->add_cube_next_to(selected_block_face_,
-                    // hotbar_->slots[hotbar_->selected_hotbar_slot].block))
-                    // {
-                    //     render_vertices_ = cubes_->get_vector();
-                    //     update_render_vao();
-                    //
-                    //     std::cout << "Added block" << std::endl;
-                    // }
-
                     // Waiting for the pending modifications to end
                     while (modifications_running) {
                         std::this_thread::sleep_for(std::chrono::milliseconds(1));
@@ -221,7 +204,6 @@ namespace minimc {
                                                            hotbar_->slots[hotbar_->selected_hotbar_slot].block,
                                                            static_cast<FaceType>(selected_block_face_[3]))) {
                         modification_needed_ = true;
-                        std::cout << "Added block" << std::endl;
                     }
                 }
             }
@@ -235,10 +217,6 @@ namespace minimc {
                 if (mouse_.focused) {
 
                     // Add the selected block to the current hotbar slot
-                    // if (const auto cube_info = cubes_->get_cube_info(selected_block_face_)) {
-                    //     update_hotbar_item_slot(selected_hotbar_slot_, cube_info->cube_type, NO_ITEM, 1);
-                    // }
-
                     if (const auto cube_info = world_generator_->get_cube_info(selected_block_face_)) {
                         update_hotbar_item_slot(hotbar_->selected_hotbar_slot, cube_info->block_name, NO_ITEM, 1);
                     }
@@ -326,6 +304,9 @@ namespace minimc {
                         static_cast<BlockType>((hotbar_->slots[hotbar_->selected_hotbar_slot].block + 1) %
                                                ALWAYS_AT_END_ENUM_SIZE),
                         NO_ITEM, hotbar_->slots[hotbar_->selected_hotbar_slot].number);
+            } else if (key == GLFW_KEY_H) {
+                // Update the depth_value limit for block interaction as the current one
+                update_depth_value_ = true;
             } else if (key == GLFW_KEY_F11) {
 
                 static bool fullscreen_mode = false;
@@ -576,15 +557,14 @@ namespace minimc {
                 block_hit = false;
                 update_block_destroy_stage(-1);
 
+                // Waiting for the pending modifications to end
+                while (modifications_running) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(1));
+                }
+
                 // Actually delete the block
-                // if (cubes_->remove_cube_at(selected_block_face_)) {
-                // render_vertices_ = cubes_->get_vector();
                 if (world_generator_->remove_cube_at(selected_block_face_)) {
                     modification_needed_ = true;
-                    // render_vertices_ = world_generator_->get_vertices();
-                    // update_render_vao();
-
-                    std::cout << "Removed block" << std::endl;
                 }
             }
             // Update the block animation stage
@@ -1357,7 +1337,15 @@ namespace minimc {
             // Can't interact with blocks too far away from the camera
             float depth_value = 0.0f;
             glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);
-            if (depth_value < 0.55) {
+
+            // Update the depth_interaction_limit if H is pressed
+            static float depth_interaction_limit = 1.0f;
+            if (update_depth_value_) {
+                depth_interaction_limit = depth_value;
+                update_depth_value_ = false;
+            }
+
+            if (depth_value < depth_interaction_limit) {
                 update_selected_block_face(pixel_block_face);
             } else {
                 update_selected_block_face(math::Vector4{0, 0, 0, -1}.to_array());

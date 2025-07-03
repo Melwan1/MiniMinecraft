@@ -123,6 +123,7 @@ namespace minimc {
         GLuint text_fbo_, text_fbo_texture_id_, text_font_atlas_id_;
 
         bool instant_break_mode_ = false;
+        bool update_depth_value_ = false;
 
         // Thread fields
         std::atomic<bool> loading_chunks_running_ = false;

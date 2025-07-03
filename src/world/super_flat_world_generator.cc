@@ -8,6 +8,9 @@ namespace minimc {
                     if (y == 0) {
                         return BlockType::BEDROCK;
                     }
+                    if (y == 1) {
+                        return BlockType::STONE;
+                    }
                     if (y <= 3) {
                         return BlockType::DIRT;
                     }
