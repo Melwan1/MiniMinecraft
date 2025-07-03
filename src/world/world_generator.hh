@@ -62,6 +62,10 @@ namespace minimc {
             std::pair<int, int> chunk_position;
             int x, y, z;
             BlockType block_type;
+
+            Modification() = default;
+            Modification(const std::pair<int, int> &chunk_position, int x, int y, int z, BlockType block_type) :
+                chunk_position(chunk_position), x(x), y(y), z(z), block_type(block_type) {}
         };
 
         std::vector<Modification> pending_modifications_;
