@@ -58,7 +58,7 @@ namespace minimc {
         void update_screen_vao() const;
 
         void render_text_setup_buffers();
-        void render_text(const std::string &text, int start_x, int start_y, float scale, const math::Vector3 &color,
+        void render_text(const std::string &text, int start_x, int start_y, float scale,
                          const math::Matrix4 &projection) const;
 
         void bind_render_program_textures() const;
@@ -118,6 +118,7 @@ namespace minimc {
         GLuint render_text_vao_, render_text_vbo_;
 
         GLuint fbo_, fbo_texture_id_, fbo_depth_id_, fbo_picking_id_;
+        GLuint text_fbo_, text_fbo_texture_id_, text_font_atlas_id_;
 
         bool instant_break_mode_ = false;
 

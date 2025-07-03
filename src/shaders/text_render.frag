@@ -1,17 +1,17 @@
 #version 410 core
 
-in vec2 TexCoord;
+in vec2 tex_coord_frag;
 
-uniform sampler2D font_texture;
-uniform vec3 text_color;
+uniform sampler2D text_texture;
 
 out vec4 FragColor;
 
 void main() {
 
-    float alpha = texture(fontTexture, tex_coord).r // red canal is used for alpha
+    vec4 texture_sampled = texture(text_texture, tex_coord_frag);
+    float alpha = texture_sampled.r;
     if (alpha < 0.1) {
         discard;
     }
-    FragColor = vec4(text_color, alpha);
+    FragColor = vec4(texture_sampled.rgb, alpha);
 }

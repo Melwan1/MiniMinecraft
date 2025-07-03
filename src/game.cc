@@ -789,8 +789,7 @@ namespace minimc {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
 
-        static std::vector<std::string> text_renderer_program_uniforms = {"projection", "player_position", "scale",
-                                                                          "fontTexture"};
+        static std::vector<std::string> text_renderer_program_uniforms = {"projection", "scale", "text_texture"};
 
         for (const std::string &uniform_name: text_renderer_program_uniforms) {
             uniform_locations_[uniform_name] =
@@ -951,27 +950,49 @@ namespace minimc {
     }
 
     void Game::init_render_text_buffers() {
-        text_renderer_program_->use();
 
-        glGenVertexArrays(1, &render_text_vao_);
-        glGenBuffers(1, &render_text_vbo_);
+        glGenFramebuffers(1, &text_fbo_);
+        glBindFramebuffer(GL_FRAMEBUFFER, text_fbo_);
+        glGenTextures(1, &text_fbo_texture_id_);
+        glBindTexture(GL_TEXTURE_2D, text_fbo_texture_id_);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, display_info_.window_width_, display_info_.window_height_, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, nullptr);
 
-        glBindVertexArray(render_text_vao_);
-        glBindBuffer(GL_ARRAY_BUFFER, render_text_vbo_);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-        // position (see text_render.vert:3)
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *) 0);
-        glEnableVertexAttribArray(0);
-        // texture coordinate (see text_render.vert:4)
-        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *) (2 * sizeof(float)));
-        glEnableVertexAttribArray(1);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, text_fbo_texture_id_, 0);
 
-        // unbind
-        glBindBuffer(GL_ARRAY_BUFFER, 0);
-        glBindVertexArray(0);
+        constexpr GLenum drawBuffer = GL_COLOR_ATTACHMENT2;
+        glDrawBuffers(1, &drawBuffer);
+
+        if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
+            std::cerr << "FBO setup failed!" << std::endl;
+        }
+
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
     }
 
     void Game::init_font() {
+
+        glGenTextures(1, &text_font_atlas_id_);
+        glBindTexture(GL_TEXTURE_2D, text_font_atlas_id_);
+
+        std::cout << "Loading texture " << text_font_atlas_id_ << ": ascii.ppm" << std::endl;
+
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+        auto texture = Texture::make_texture("./textures/hud/ascii.ppm");
+
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, texture->get_width(), texture->get_height(), 0, GL_RGB, GL_FLOAT,
+                     texture->get_pixels().data());
+
+
         std::string charset = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :+-/";
         // load the characters in the map
         for (char c: charset) {
@@ -987,23 +1008,22 @@ namespace minimc {
         }
     }
 
-    void Game::render_text(const std::string &text, int start_x, int start_y, float scale, const math::Vector3 &color,
+    void Game::render_text(const std::string &text, int start_x, int start_y, float scale,
                            const math::Matrix4 &projection) const {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glBindVertexArray(render_text_vao_);
         text_renderer_program_->use();
+
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, text_font_atlas_id_);
+        glUniform1i(uniform_locations_.at("text_texture"), 0);
+
         glUniformMatrix4fv(glGetUniformLocation(text_renderer_program_->get_id(), "projection"), 1, GL_FALSE,
                            projection.to_array());
-        glUniform3f(glGetUniformLocation(text_renderer_program_->get_id(), "text_color"), color[0], color[1], color[2]);
         glUniform1f(glGetUniformLocation(text_renderer_program_->get_id(), "scale"), scale);
 
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
-        // bind texture
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("ascii"));
-        glUniform1i(glGetUniformLocation(text_renderer_program_->get_id(), "font_texture"), 0);
-
-        glBindVertexArray(render_text_vao_);
 
         std::vector<float> vertices;
         vertices.resize(text.size() * 24);
@@ -1054,12 +1074,16 @@ namespace minimc {
             current_x += 6.0f * scale;
         }
 
+        glDisable(GL_CULL_FACE);
+        glDisable(GL_DEPTH_TEST);
+
         glBindBuffer(GL_ARRAY_BUFFER, render_text_vbo_);
         glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
-        glDrawArrays(GL_TRIANGLES, 0, vertices.size());
-        glBindVertexArray(0);
+
+        glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 4);
         glBindTexture(GL_TEXTURE_2D, 0);
         glDisable(GL_BLEND);
+        glEnable(GL_DEPTH_TEST);
     }
 
 
@@ -1146,8 +1170,8 @@ namespace minimc {
         init_textures();
 
         // init of text rendering
-        init_render_text_buffers();
         init_font();
+        init_render_text_buffers();
 
         // Generate cubes
         // cubes_ = Cube::make_unique(block_texture_array_.get());
@@ -1323,7 +1347,7 @@ namespace minimc {
             // Draw the triangles
             glDrawArrays(GL_TRIANGLES, 0, screen_vertices_.size());
 
-            render_text("Position: 147 / -15 / 123", 50, 200, 4, {255, 255, 255}, math::ortho(-1, 1, -1, 1, 0, 10));
+            render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, 0, 10));
 
             glfwSwapBuffers(display_info_.window_);
             glfwPollEvents();
