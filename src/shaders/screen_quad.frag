@@ -26,9 +26,8 @@ void main() {
     // SCREEN
     if (texture_enum == 0)
     {
-        vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
-
-        ui_texture = texture(screen_texture, uv);
+        // vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
+        ui_texture = texture(text_texture, uv) + texture(screen_texture, uv);
     }
     // HOTBAR
     else if (texture_enum == 1)

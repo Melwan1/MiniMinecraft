@@ -9,9 +9,11 @@ out vec4 FragColor;
 void main() {
 
     vec4 texture_sampled = texture(font_texture, tex_coord_frag);
-    float alpha = texture_sampled.r;
-    if (alpha < 0.1) {
-        discard;
-    }
+//    texture_sampled.a += 0.9;
+
+//    float alpha = texture_sampled.a;
+//    if (alpha < 0.1) {
+//        discard;
+//    }
     FragColor = vec4(texture_sampled.rgb, alpha);
 }

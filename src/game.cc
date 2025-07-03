@@ -418,7 +418,6 @@ namespace minimc {
 
     void Game::update_fbo_window_size() const {
         render_program_->use();
-
         // Render texture attachment
         glBindTexture(GL_TEXTURE_2D, fbo_texture_id_);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, display_info_.window_width_, display_info_.window_height_, 0, GL_RGBA,
@@ -427,6 +426,12 @@ namespace minimc {
         glBindTexture(GL_TEXTURE_2D, fbo_picking_id_);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA32F, display_info_.window_width_, display_info_.window_height_, 0,
                      GL_RGBA, GL_FLOAT, nullptr);
+
+        text_renderer_program_->use();
+        // Text texture
+        glBindTexture(GL_TEXTURE_2D, text_fbo_texture_id_);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, display_info_.window_width_, display_info_.window_height_, 0, GL_RGBA,
+                     GL_UNSIGNED_BYTE, nullptr);
 
         screen_program_->use();
         glUniform1i(uniform_locations_.at("window_height"), display_info_.window_height_);
@@ -945,8 +950,6 @@ namespace minimc {
         glBindVertexArray(0); // optional: unbind
     }
 
-    void Game::init_screen_view() {}
-
     void Game::update_render_vao() const {
         render_program_->use();
 
@@ -998,23 +1001,6 @@ namespace minimc {
     }
 
     void Game::init_font() {
-
-        glGenTextures(1, &text_font_atlas_id_);
-        glBindTexture(GL_TEXTURE_2D, text_font_atlas_id_);
-
-        std::cout << "Loading texture " << text_font_atlas_id_ << ": ascii.ppm" << std::endl;
-
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-        auto texture = Texture::make_texture("./textures/hud/ascii.ppm");
-
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, texture->get_width(), texture->get_height(), 0, GL_RGB, GL_FLOAT,
-                     texture->get_pixels().data());
-
-
         std::string charset = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :+-/";
         // load the characters in the map
         for (char c: charset) {
@@ -1040,9 +1026,6 @@ namespace minimc {
 
         glUniformMatrix4fv(uniform_locations_.at("projection"), 1, GL_FALSE, projection.to_array());
         glUniform1f(uniform_locations_.at("scale"), scale);
-
-        glEnable(GL_BLEND);
-        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         std::vector<float> vertices;
         vertices.resize(text.size() * 24);
@@ -1095,6 +1078,8 @@ namespace minimc {
 
         glDisable(GL_CULL_FACE);
         // glDisable(GL_DEPTH_TEST);
+        // glEnable(GL_BLEND);
+        // glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
         glBindVertexArray(render_text_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_text_vbo_);
@@ -1109,11 +1094,11 @@ namespace minimc {
     }
 
     void Game::bind_text_program_textures() const {
-        render_program_->use();
+        text_renderer_program_->use();
 
         // Rebind textures to correct units
         glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D_ARRAY, text_font_atlas_id_);
+        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("ascii"));
         glUniform1i(uniform_locations_.at("font_texture"), 0);
     }
 
@@ -1367,19 +1352,25 @@ namespace minimc {
 
             // Clear screen before drawing the quad
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-            //
-            // text_renderer_program_->use();
-            //
-            // render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, 0, 10));
-            //
-            // // Unbind framebuffer
-            // glBindFramebuffer(GL_FRAMEBUFFER, 0);
-            //
-            // // Use another shader that renders the ui
-            // screen_program_->use();
-            //
-            // // Clear screen before drawing the quad
-            // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+
+            text_renderer_program_->use();
+
+            glBindFramebuffer(GL_FRAMEBUFFER, text_fbo_);
+            // Background color
+            glClearColor(0.f / 255.f, 0.0f, 236.f / 255.f, 0.99f);
+            render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, -10, 10));
+
+            // Unbind framebuffer
+            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+
+            // Background color
+            glClearColor(135.f / 255.f, 0.0f, 0.0f, 0.99f);
+
+            // Use another shader that renders the ui
+            screen_program_->use();
+
+            // Clear screen before drawing the quad
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             // Enable alpha blending but with ppm texture it is made in the shader
             glEnable(GL_BLEND);
