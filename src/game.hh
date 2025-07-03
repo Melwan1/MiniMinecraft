@@ -7,6 +7,8 @@
 #include <thread>
 #include <vector>
 
+#include <math/matrix.hh>
+#include <textures/character.hh>
 #include "camera.hh"
 #include "display_info.hh"
 #include "hud/hotbar.hh"
@@ -54,7 +56,9 @@ namespace minimc {
         void update_render_vao() const;
         void update_screen_vao() const;
 
-        void render_text() const;
+        void render_text_setup_buffers();
+        void render_text(const std::string &text, int start_x, int start_y, float scale, const math::Vector3 &color,
+                         const math::Matrix4 &projection) const;
 
         void bind_render_program_textures() const;
         void bind_screen_program_textures() const;
@@ -70,6 +74,8 @@ namespace minimc {
         void init_render_vao();
         void init_screen_vao();
         void init_screen_view();
+        void init_render_text_buffers();
+        void init_font();
 
         Game();
         static std::unique_ptr<Game> make_unique();
@@ -95,6 +101,7 @@ namespace minimc {
 
         std::unique_ptr<TextureArray> block_texture_array_;
         std::unique_ptr<TextureManager> texture_manager_;
+        std::map<char, Character> font_characters_;
 
         // Uniform locations
         std::map<std::string, GLint> uniform_locations_;
@@ -107,6 +114,7 @@ namespace minimc {
 
         GLuint render_vao_, render_vbo_;
         GLuint screen_vao_, screen_vbo_;
+        GLuint render_text_vao_, render_text_vbo_;
 
         GLuint fbo_, fbo_texture_id_, fbo_depth_id_, fbo_picking_id_;
 

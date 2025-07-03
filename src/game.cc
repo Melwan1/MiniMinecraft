@@ -15,6 +15,7 @@
 #include <math/matrix.hh>
 #include <math/transform.hh>
 #include <objects/cube.hh>
+#include <textures/character.hh>
 #include <textures/texture_array.hh>
 #include <textures/texture_manager.hh>
 
@@ -943,8 +944,115 @@ namespace minimc {
         glBindVertexArray(0); // unbind
     }
 
+    void Game::init_render_text_buffers() {
+        glGenVertexArrays(1, &render_text_vao_);
+        glGenBuffers(1, &render_text_vbo_);
 
-    void Game::render_text() const {}
+        glBindVertexArray(render_text_vao_);
+        glBindBuffer(GL_ARRAY_BUFFER, render_text_vbo_);
+
+        // position (see text_render.vert:3)
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *) 0);
+        glEnableVertexAttribArray(0);
+        // texture coordinate (see text_render.vert:4)
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 4 * sizeof(float), (void *) (2 * sizeof(float)));
+        glEnableVertexAttribArray(1);
+
+        // unbind
+        glBindBuffer(GL_ARRAY_BUFFER, 0);
+        glBindVertexArray(0);
+    }
+
+    void Game::init_font() {
+        std::string charset = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz :+-/";
+        // load the characters in the map
+        for (char c: charset) {
+            int row = c / 16;
+            int col = c % 16;
+            Character character = {static_cast<float>(8 * col) / 128,
+                                   static_cast<float>(8 * row) / 128,
+                                   5.f / 128.f,
+                                   7.f / 128.f,
+                                   5,
+                                   7};
+            font_characters_[c] = character;
+        }
+    }
+
+    void Game::render_text(const std::string &text, int start_x, int start_y, float scale, const math::Vector3 &color,
+                           const math::Matrix4 &projection) const {
+        text_renderer_program_->use();
+        glUniformMatrix4fv(glGetUniformLocation(text_renderer_program_->get_id(), "projection"), 1, GL_FALSE,
+                           projection.to_array());
+        glUniform3f(glGetUniformLocation(text_renderer_program_->get_id(), "text_color"), color[0], color[1], color[2]);
+        glUniform1f(glGetUniformLocation(text_renderer_program_->get_id(), "scale"), scale);
+
+        glEnable(GL_BLEND);
+        glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+        // bind texture
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D, texture_manager_->get_texture_id("ascii"));
+        glUniform1i(glGetUniformLocation(text_renderer_program_->get_id(), "font_texture"), 0);
+
+        glBindVertexArray(render_text_vao_);
+
+        std::vector<float> vertices;
+        vertices.resize(text.size() * 24);
+
+        float current_x = start_x;
+        int vector_index = 0;
+        for (char c: text) {
+            if (!font_characters_.contains(c)) {
+                // unknown character
+                c = ' ';
+            }
+
+            Character character = font_characters_.at(c);
+            float xpos = current_x;
+            float ypos = start_y;
+            float width = character.pixel_width * scale;
+            float height = character.pixel_height * scale;
+            float character_vertices[] = {xpos,
+                                          ypos + height,
+                                          character.x,
+                                          character.y,
+                                          xpos,
+                                          ypos,
+                                          character.x,
+                                          character.y + character.height,
+                                          xpos + width,
+                                          ypos,
+                                          character.x + character.width,
+                                          character.y + character.height,
+
+                                          xpos,
+                                          ypos + height,
+                                          character.x,
+                                          character.y,
+                                          xpos + width,
+                                          ypos,
+                                          character.x + character.width,
+                                          character.y + character.height,
+                                          xpos + width,
+                                          ypos + height,
+                                          character.x + character.width,
+                                          character.y};
+
+            for (int i = 0; i < 24; i++) {
+                vertices[vector_index++] = character_vertices[i];
+            }
+
+            current_x += 6.0f * scale;
+        }
+
+        glBindBuffer(GL_ARRAY_BUFFER, render_text_vbo_);
+        glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
+        glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 2);
+        glBindVertexArray(0);
+        glBindTexture(GL_TEXTURE_2D, 0);
+        glDisable(GL_BLEND);
+    }
 
 
     void Game::bind_render_program_textures() const {
@@ -1029,6 +1137,10 @@ namespace minimc {
         // Initialization of textures
         init_textures();
 
+        // init of text rendering
+        init_render_text_buffers();
+        init_font();
+
         // Generate cubes
         // cubes_ = Cube::make_unique(block_texture_array_.get());
         // cubes_->add_test_world();
@@ -1036,7 +1148,7 @@ namespace minimc {
 
         // Initialize the cameras
         render_camera_ =
-                Camera::make_unique({0.0f, 6.8f, 0.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+                Camera::make_unique({4.0f, 6.8f, 4.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
 
         world_generator_ = SuperFlatWorldGenerator::make_unique(block_texture_array_.get());
         world_generator_->init_structures();
@@ -1065,6 +1177,7 @@ namespace minimc {
         init_render_vao();
         // Initialization of VAO for the screen UI
         init_screen_vao();
+
 
         // Update the view and projection uniform matrix
         update_view(render_camera_.get(), true);
@@ -1190,6 +1303,8 @@ namespace minimc {
 
             // Draw the triangles
             glDrawArrays(GL_TRIANGLES, 0, screen_vertices_.size());
+
+            render_text("Position: 147 / -15 / 123", 50, 200, 4, {255, 255, 255}, math::ortho(-1, 1, -1, 1, 0, 10));
 
             glfwSwapBuffers(display_info_.window_);
             glfwPollEvents();
