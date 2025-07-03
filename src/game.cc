@@ -319,7 +319,12 @@ namespace minimc {
                 }
                 fullscreen_mode = !fullscreen_mode;
             } else if (key == GLFW_KEY_F12) {
+                // Activate the screen camera view
                 screen_camera_->active = !screen_camera_->active;
+                update_projection(screen_camera_.get());
+            } else if (key == GLFW_KEY_F8) {
+                // Reset the screen camera view to default
+                *screen_camera_ = {{0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}};
                 update_projection(screen_camera_.get());
             } else {
                 unsigned int slot = 0;
