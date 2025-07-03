@@ -7,8 +7,8 @@ uniform sampler2D crosshair_texture;
 uniform sampler2DArray item_block_texture;
 uniform sampler2D text_texture;
 
-uniform int window_width;
-uniform int window_height;
+//uniform int window_width;
+//uniform int window_height;
 
 in vec2 uv;
 flat in int texture_enum;
@@ -19,15 +19,15 @@ layout (location = 0) out vec4 output_color;
 void main() {
     vec4 cursor_color;
 
-    int pixel_x = abs(int(uv.x * window_width) - window_width / 2);
-    int pixel_y = abs(int(uv.y * window_height) - window_height / 2);
+    // int pixel_x = abs(int(uv.x * window_width) - window_width / 2);
+    // int pixel_y = abs(int(uv.y * window_height) - window_height / 2);
+    // vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
 
     vec4 ui_texture;
     // SCREEN
     if (texture_enum == 0)
     {
-        // vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
-        ui_texture = texture(text_texture, uv) + texture(screen_texture, uv);
+        ui_texture = texture(screen_texture, uv);
     }
     // HOTBAR
     else if (texture_enum == 1)
@@ -79,8 +79,6 @@ void main() {
             ui_texture.a = 0.7;
         }
     }
-
-
 
     output_color = ui_texture;
 }

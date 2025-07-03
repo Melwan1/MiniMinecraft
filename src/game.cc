@@ -70,6 +70,21 @@ namespace minimc {
     void Game::framebuffer_size_callback(GLFWwindow *, int width, int height) {
         std::cout << "Framebuffer size: " << width << " x " << height << "\n";
 
+        // int framebuffer_width, framebuffer_height;
+        // glfwGetFramebufferSize(display_info_.window_, &framebuffer_width, &framebuffer_height);
+        // std::cout << "Framebuffer size: " << framebuffer_width << " x " << framebuffer_height << "\n";
+        //
+        // int window_width, window_height;
+        // glfwGetWindowSize(display_info_.window_, &window_width, &window_height);
+        // std::cout << "Window size: " << window_width << " x " << window_height << "\n";
+
+        // int fb_width, fb_height;
+        // glfwGetFramebufferSize(display_info_.window_, &fb_width, &fb_height);
+        //
+        // display_info_.window_width_ = fb_width;
+        // display_info_.window_height_ = fb_height;
+        // display_info_.aspect_ratio_ = static_cast<float>(fb_width) / static_cast<float>(fb_height);
+
         // It is useless to update anything if the window is not visible
         if (width == 0 && height == 0) {
             return;
@@ -79,7 +94,7 @@ namespace minimc {
         display_info_.window_height_ = height;
         display_info_.aspect_ratio_ = static_cast<float>(width) / static_cast<float>(height);
 
-        glViewport(0, 0, width, height);
+        glViewport(0, 0, display_info_.window_width_, display_info_.window_height_);
 
         update_fbo_window_size();
         update_projection(render_camera_.get());
@@ -304,6 +319,13 @@ namespace minimc {
             } else if (key == GLFW_KEY_I) {
                 // Toggle instant_break_mode
                 instant_break_mode_ = !instant_break_mode_;
+            } else if (key == GLFW_KEY_G) {
+                // Switch current item to the next one in enum
+                update_hotbar_item_slot(
+                        hotbar_->selected_hotbar_slot,
+                        static_cast<BlockType>((hotbar_->slots[hotbar_->selected_hotbar_slot].block + 1) %
+                                               ALWAYS_AT_END_ENUM_SIZE),
+                        NO_ITEM, hotbar_->slots[hotbar_->selected_hotbar_slot].number);
             } else if (key == GLFW_KEY_F11) {
 
                 static bool fullscreen_mode = false;
@@ -1222,6 +1244,7 @@ namespace minimc {
         update_hotbar_item_slot(0, DEBUG_WOOL, NO_ITEM, 1);
         update_hotbar_item_slot(1, DEBUG_WOOL, APPLE, 1);
         // Give an apple and a golden apple in the inventory
+        update_hotbar_item_slot(6, SPAWNER, NO_ITEM, 1);
         update_hotbar_item_slot(7, NO_BLOCK, GOLDEN_APPLE, 1);
         update_hotbar_item_slot(8, NO_BLOCK, APPLE, 1);
 
@@ -1334,7 +1357,7 @@ namespace minimc {
             // Can't interact with blocks too far away from the camera
             float depth_value = 0.0f;
             glReadPixels(x, y, 1, 1, GL_DEPTH_COMPONENT, GL_FLOAT, &depth_value);
-            if (depth_value < 0.69) {
+            if (depth_value < 0.55) {
                 update_selected_block_face(pixel_block_face);
             } else {
                 update_selected_block_face(math::Vector4{0, 0, 0, -1}.to_array());

@@ -23,6 +23,8 @@ namespace minimc {
         OAK_PLANK,
         SPAWNER,
         RED_MUSHROOM,
+
+        ALWAYS_AT_END_ENUM_SIZE,
     };
 
 }
