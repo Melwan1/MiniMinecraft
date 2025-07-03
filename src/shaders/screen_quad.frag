@@ -5,6 +5,7 @@ uniform sampler2D hotbar_texture;
 uniform sampler2D hotbar_selection_texture;
 uniform sampler2D crosshair_texture;
 uniform sampler2DArray item_block_texture;
+uniform sampler2D text_texture;
 
 uniform int window_width;
 uniform int window_height;
@@ -27,7 +28,7 @@ void main() {
     {
         vec2 screen_pos = vec2(uv.x * window_width, uv.y * window_height);
 
-        ui_texture = texture(screen_texture, uv); 
+        ui_texture = texture(screen_texture, uv);
     }
     // HOTBAR
     else if (texture_enum == 1)

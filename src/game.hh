@@ -60,6 +60,7 @@ namespace minimc {
         void render_text_setup_buffers();
         void render_text(const std::string &text, int start_x, int start_y, float scale,
                          const math::Matrix4 &projection) const;
+        void bind_text_program_textures() const;
 
         void bind_render_program_textures() const;
         void bind_screen_program_textures() const;
@@ -73,6 +74,7 @@ namespace minimc {
         void init_textures();
         void init_fbo();
         void init_render_vao();
+        void init_text_vao();
         void init_screen_vao();
         void init_screen_view();
         void init_render_text_buffers();

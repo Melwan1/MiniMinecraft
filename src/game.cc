@@ -784,12 +784,13 @@ namespace minimc {
                                                                    "item_block_texture",
                                                                    "screen_projection_matrix",
                                                                    "screen_model_projection_matrix",
-                                                                   "animation_rotation_matrix"};
+                                                                   "animation_rotation_matrix",
+                                                                   "text_texture"};
         for (const std::string &uniform_name: screen_program_uniforms) {
             uniform_locations_[uniform_name] = glGetUniformLocation(screen_program_->get_id(), uniform_name.c_str());
         }
 
-        static std::vector<std::string> text_renderer_program_uniforms = {"projection", "scale", "text_texture"};
+        static std::vector<std::string> text_renderer_program_uniforms = {"projection", "scale", "font_texture"};
 
         for (const std::string &uniform_name: text_renderer_program_uniforms) {
             uniform_locations_[uniform_name] =
@@ -849,6 +850,25 @@ namespace minimc {
         }
 
         glBindFramebuffer(GL_FRAMEBUFFER, 0); // unbind
+    }
+
+    void Game::init_text_vao() {
+        text_renderer_program_->use();
+
+        glGenVertexArrays(1, &render_text_vao_);
+        glBindVertexArray(render_text_vao_);
+
+        glGenBuffers(1, &render_text_vbo_);
+
+        // vec2 float position
+        glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, static_cast<void *>(nullptr));
+        glEnableVertexAttribArray(0);
+
+        // vec2 float uv
+        glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(float) * 4, (void *) (2 * sizeof(float)));
+        glEnableVertexAttribArray(1);
+
+        glBindVertexArray(0); // optional: unbind
     }
 
     void Game::init_render_vao() {
@@ -950,9 +970,11 @@ namespace minimc {
     }
 
     void Game::init_render_text_buffers() {
+        text_renderer_program_->use();
 
         glGenFramebuffers(1, &text_fbo_);
         glBindFramebuffer(GL_FRAMEBUFFER, text_fbo_);
+
         glGenTextures(1, &text_fbo_texture_id_);
         glBindTexture(GL_TEXTURE_2D, text_fbo_texture_id_);
         glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, display_info_.window_width_, display_info_.window_height_, 0, GL_RGBA,
@@ -963,9 +985,9 @@ namespace minimc {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
 
-        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, text_fbo_texture_id_, 0);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, text_fbo_texture_id_, 0);
 
-        constexpr GLenum drawBuffer = GL_COLOR_ATTACHMENT2;
+        constexpr GLenum drawBuffer = GL_COLOR_ATTACHMENT0;
         glDrawBuffers(1, &drawBuffer);
 
         if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) {
@@ -1010,17 +1032,14 @@ namespace minimc {
 
     void Game::render_text(const std::string &text, int start_x, int start_y, float scale,
                            const math::Matrix4 &projection) const {
-        glBindFramebuffer(GL_FRAMEBUFFER, 0);
-        glBindVertexArray(render_text_vao_);
         text_renderer_program_->use();
 
-        glActiveTexture(GL_TEXTURE0);
-        glBindTexture(GL_TEXTURE_2D, text_font_atlas_id_);
-        glUniform1i(uniform_locations_.at("text_texture"), 0);
+        glBindFramebuffer(GL_FRAMEBUFFER, text_fbo_);
 
-        glUniformMatrix4fv(glGetUniformLocation(text_renderer_program_->get_id(), "projection"), 1, GL_FALSE,
-                           projection.to_array());
-        glUniform1f(glGetUniformLocation(text_renderer_program_->get_id(), "scale"), scale);
+        bind_text_program_textures();
+
+        glUniformMatrix4fv(uniform_locations_.at("projection"), 1, GL_FALSE, projection.to_array());
+        glUniform1f(uniform_locations_.at("scale"), scale);
 
         glEnable(GL_BLEND);
         glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -1075,15 +1094,27 @@ namespace minimc {
         }
 
         glDisable(GL_CULL_FACE);
-        glDisable(GL_DEPTH_TEST);
+        // glDisable(GL_DEPTH_TEST);
 
+        glBindVertexArray(render_text_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_text_vbo_);
         glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(), GL_STATIC_DRAW);
 
         glDrawArrays(GL_TRIANGLES, 0, vertices.size() / 4);
-        glBindTexture(GL_TEXTURE_2D, 0);
+
+        glBindVertexArray(0);
+
         glDisable(GL_BLEND);
         glEnable(GL_DEPTH_TEST);
+    }
+
+    void Game::bind_text_program_textures() const {
+        render_program_->use();
+
+        // Rebind textures to correct units
+        glActiveTexture(GL_TEXTURE0);
+        glBindTexture(GL_TEXTURE_2D_ARRAY, text_font_atlas_id_);
+        glUniform1i(uniform_locations_.at("font_texture"), 0);
     }
 
 
@@ -1122,6 +1153,10 @@ namespace minimc {
         glActiveTexture(GL_TEXTURE4);
         glBindTexture(GL_TEXTURE_2D_ARRAY, block_texture_array_->get_texture_array_id());
         glUniform1i(uniform_locations_.at("item_block_texture"), 4);
+
+        glActiveTexture(GL_TEXTURE5);
+        glBindTexture(GL_TEXTURE_2D, text_fbo_texture_id_);
+        glUniform1i(uniform_locations_.at("text_texture"), 5);
     }
 
     void Game::reset_screen_ui() {
@@ -1165,12 +1200,12 @@ namespace minimc {
 
         // Initialization of the Frame Buffer Object
         init_fbo();
-
         // Initialization of textures
         init_textures();
 
         // init of text rendering
         init_font();
+        // Initialization of the Text program buffers
         init_render_text_buffers();
 
         // Generate cubes
@@ -1207,9 +1242,10 @@ namespace minimc {
 
         // Initialization of VAO for cubes
         init_render_vao();
+        // Initialization of VAO for the text program
+        init_text_vao();
         // Initialization of VAO for the screen UI
         init_screen_vao();
-
 
         // Update the view and projection uniform matrix
         update_view(render_camera_.get(), true);
@@ -1331,9 +1367,19 @@ namespace minimc {
 
             // Clear screen before drawing the quad
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-            // Use another shader that renders the ui
-            screen_program_->use();
+            //
+            // text_renderer_program_->use();
+            //
+            // render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, 0, 10));
+            //
+            // // Unbind framebuffer
+            // glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            //
+            // // Use another shader that renders the ui
+            // screen_program_->use();
+            //
+            // // Clear screen before drawing the quad
+            // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             // Enable alpha blending but with ppm texture it is made in the shader
             glEnable(GL_BLEND);
@@ -1346,8 +1392,6 @@ namespace minimc {
 
             // Draw the triangles
             glDrawArrays(GL_TRIANGLES, 0, screen_vertices_.size());
-
-            render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, 0, 10));
 
             glfwSwapBuffers(display_info_.window_);
             glfwPollEvents();
