@@ -1361,26 +1361,26 @@ namespace minimc {
             int clear_val = 0;
             glClearBufferiv(GL_COLOR, 1, &clear_val); // attachment index 1
 
-            // Clear screen before drawing the quad
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             text_renderer_program_->use();
 
             glBindFramebuffer(GL_FRAMEBUFFER, text_fbo_);
             // Background color
-            glClearColor(0.f / 255.f, 0.0f, 236.f / 255.f, 0.99f);
+            glClearColor(0.0f, 0.0f, 0.0f, 0.99f);
+
             render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, -10, 10));
 
             // Unbind framebuffer
             glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
             // Background color
-            glClearColor(135.f / 255.f, 0.0f, 0.0f, 0.99f);
+            glClearColor(50.f / 255.f, 50.f / 255.f, 50.0f / 255.0f, 0.99f);
 
             // Use another shader that renders the ui
             screen_program_->use();
 
-            // Clear screen before drawing the quad
+            // Clear screen before drawing the HUD faces
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             // Enable alpha blending but with ppm texture it is made in the shader
