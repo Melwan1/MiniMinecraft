@@ -4,7 +4,7 @@ namespace minimc {
 
     SuperFlatWorldGenerator::SuperFlatWorldGenerator(TextureArray *texture_array) :
         WorldGenerator(
-                [](int, int y, int) {
+                [](int x, int y, int z) {
                     if (y == 0) {
                         return BlockType::BEDROCK;
                     }
@@ -16,6 +16,11 @@ namespace minimc {
                     }
                     if (y == 4) {
                         return BlockType::GRASS;
+                    }
+                    if (x == 80) {
+                        return static_cast<BlockType>(((y + z) % static_cast<int>(BlockType::ALWAYS_AT_END_ENUM_SIZE) +
+                                                       static_cast<int>(BlockType::ALWAYS_AT_END_ENUM_SIZE)) %
+                                                      static_cast<int>(BlockType::ALWAYS_AT_END_ENUM_SIZE));
                     }
                     return BlockType::NO_BLOCK;
                 },
