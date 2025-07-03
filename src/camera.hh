@@ -17,6 +17,7 @@ namespace minimc {
         float pitch = 0.0f; // rotation around X
 
         bool active = true;
+        float speed = 0.05f;
 
         Camera(math::Vector3 origin, math::Vector3 forward, math::Vector3 right, math::Vector3 up);
         static std::unique_ptr<Camera> make_unique(math::Vector3 origin, math::Vector3 forward, math::Vector3 right,

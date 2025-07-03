@@ -297,6 +297,15 @@ namespace minimc {
             } else if (key == GLFW_KEY_I) {
                 // Toggle instant_break_mode
                 instant_break_mode_ = !instant_break_mode_;
+            } else if (key == GLFW_KEY_LEFT_CONTROL) {
+                // Toggle instant_break_mode
+                static bool fast_mode = false;
+                if (fast_mode) {
+                    render_camera_->speed /= 2;
+                } else {
+                    render_camera_->speed *= 2;
+                }
+                fast_mode = !fast_mode;
             } else if (key == GLFW_KEY_G) {
                 // Switch current item to the next one in enum
                 update_hotbar_item_slot(
@@ -371,29 +380,27 @@ namespace minimc {
             return;
         }
 
-        static constexpr float speed = 0.05f;
-
         math::Vector3 total_movement = {0.0f, 0.0f, 0.0f};
 
         // Front and back movement (along camera's forward direction)
         if (glfwGetKey(window, GLFW_KEY_W) == GLFW_PRESS) {
-            total_movement += camera->forward * speed;
+            total_movement += camera->forward * camera->speed;
         } else if (glfwGetKey(window, GLFW_KEY_S) == GLFW_PRESS) {
-            total_movement += camera->forward * -speed;
+            total_movement += camera->forward * -camera->speed;
         }
 
         // Left and right movement (along camera's right direction)
         if (glfwGetKey(window, GLFW_KEY_A) == GLFW_PRESS) {
-            total_movement += camera->right * speed;
+            total_movement += camera->right * camera->speed;
         } else if (glfwGetKey(window, GLFW_KEY_D) == GLFW_PRESS) {
-            total_movement += camera->right * -speed;
+            total_movement += camera->right * -camera->speed;
         }
 
         // Up and down movement (world Y-axis, or use camera's up vector)
         if (glfwGetKey(window, GLFW_KEY_SPACE) == GLFW_PRESS) {
-            total_movement += camera->up * speed;
+            total_movement += camera->up * camera->speed;
         } else if (glfwGetKey(window, GLFW_KEY_LEFT_SHIFT) == GLFW_PRESS) {
-            total_movement += camera->up * -speed;
+            total_movement += camera->up * -camera->speed;
         }
 
         camera->origin += total_movement;
