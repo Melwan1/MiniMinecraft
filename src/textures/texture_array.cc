@@ -98,6 +98,16 @@ namespace minimc {
                                 block_texture_id_map_[cube_type][face_type] = {};
                             }
                             block_texture_id_map_[cube_type][face_type] = texture_index;
+
+                            const std::map<FaceType, std::vector<FaceType>> &alternative_face_types = {
+                                    {ALL, {FRONT, BACK, LEFT, RIGHT, TOP, BOTTOM}},
+                                    {SIDE, {FRONT, BACK, LEFT, RIGHT}},
+                                    {SWITCH, {TOP, BOTTOM}}};
+                            if (alternative_face_types.contains(face_type)) {
+                                for (auto basic_face_type: alternative_face_types.at(face_type)) {
+                                    block_texture_id_map_[cube_type][basic_face_type] = texture_index;
+                                }
+                            }
                         }
                     }
                 } else if (look_up_item_texture_paths.contains(texture_name)) {

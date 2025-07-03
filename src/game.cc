@@ -161,7 +161,7 @@ namespace minimc {
                         // }
 
                         if (world_generator_->remove_cube_at(selected_block_face_)) {
-                            render_vertices_ = world_generator_->generate_vertices();
+                            render_vertices_ = world_generator_->get_vertices();
                             update_render_vao();
 
                             std::cout << "Removed block" << std::endl;
@@ -196,7 +196,7 @@ namespace minimc {
                     if (world_generator_->add_cube_next_to(selected_block_face_,
                                                            hotbar_->slots[hotbar_->selected_hotbar_slot].block,
                                                            static_cast<FaceType>(selected_block_face_[3]))) {
-                        render_vertices_ = world_generator_->generate_vertices();
+                        render_vertices_ = world_generator_->get_vertices();
 
                         update_render_vao();
                         std::cout << "Added block" << std::endl;
@@ -548,7 +548,7 @@ namespace minimc {
                 // if (cubes_->remove_cube_at(selected_block_face_)) {
                 // render_vertices_ = cubes_->get_vector();
                 if (world_generator_->remove_cube_at(selected_block_face_)) {
-                    render_vertices_ = world_generator_->generate_vertices();
+                    render_vertices_ = world_generator_->get_vertices();
                     update_render_vao();
 
                     std::cout << "Removed block" << std::endl;
@@ -798,9 +798,6 @@ namespace minimc {
         block_texture_array_->load_directory("textures/items/");
 
         texture_manager_ = TextureManager::make_unique("textures/hud/");
-
-        bind_render_program_textures();
-        bind_screen_program_textures();
     }
 
     void Game::init_fbo() {
@@ -859,7 +856,7 @@ namespace minimc {
 
         glBindVertexArray(render_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
-        glBufferData(GL_ARRAY_BUFFER, render_vertices_.size() * sizeof(Vertex), render_vertices_.data(),
+        glBufferData(GL_ARRAY_BUFFER, render_vertices_->size() * sizeof(Vertex), render_vertices_->data(),
                      GL_STATIC_DRAW);
 
         // vec3 float position
@@ -930,7 +927,7 @@ namespace minimc {
 
         glBindVertexArray(render_vao_);
         glBindBuffer(GL_ARRAY_BUFFER, render_vbo_);
-        glBufferData(GL_ARRAY_BUFFER, render_vertices_.size() * sizeof(Vertex), render_vertices_.data(),
+        glBufferData(GL_ARRAY_BUFFER, render_vertices_->size() * sizeof(Vertex), render_vertices_->data(),
                      GL_STATIC_DRAW);
 
         glBindVertexArray(0); // unbind
@@ -1045,7 +1042,7 @@ namespace minimc {
         world_generator_ = SuperFlatWorldGenerator::make_unique(block_texture_array_.get());
         world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]}, 2);
         world_generator_->init_structures();
-        render_vertices_ = world_generator_->generate_vertices();
+        render_vertices_ = world_generator_->get_vertices();
 
         screen_camera_ =
                 Camera::make_unique({0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
@@ -1096,7 +1093,7 @@ namespace minimc {
 
             if (world_generator_->load_chunks_around_player({render_camera_->origin[0], render_camera_->origin[2]},
                                                             2)) {
-                render_vertices_ = world_generator_->generate_vertices();
+                render_vertices_ = world_generator_->get_vertices();
                 update_render_vao();
             }
 
@@ -1118,7 +1115,7 @@ namespace minimc {
             glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
             // Draw the triangles
-            glDrawArrays(GL_TRIANGLES, 0, render_vertices_.size());
+            glDrawArrays(GL_TRIANGLES, 0, render_vertices_->size());
 
             // Read FBO for picking ids
             glReadBuffer(GL_COLOR_ATTACHMENT1);

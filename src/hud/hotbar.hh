@@ -1,10 +1,10 @@
 #pragma once
+
 #include <memory>
 
-
-#include "../objects/block_type_enum.hh"
-#include "../textures/texture.hh"
 #include "item_type_enum.hh"
+#include "objects/block_type_enum.hh"
+#include "textures/texture.hh"
 
 namespace minimc {
 

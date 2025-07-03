@@ -86,7 +86,7 @@ namespace minimc {
 
         std::unique_ptr<WorldGenerator> world_generator_;
         // std::unique_ptr<Cube> cubes_;
-        std::vector<Vertex> render_vertices_;
+        std::vector<Vertex> *render_vertices_;
 
         std::unique_ptr<Screen> screen_;
         std::vector<ScreenVertex> screen_vertices_;

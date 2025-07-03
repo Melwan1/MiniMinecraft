@@ -1,6 +1,6 @@
 #pragma once
 
-#include <set>
+#include <map>
 
 #include <objects/block_type_enum.hh>
 #include <objects/face_type_enum.hh>
@@ -12,11 +12,10 @@ namespace minimc {
         int y;
         int z;
         BlockType block_name;
-        std::set<FaceType> faces;
-        int face_indexes[6] = {-1, -1, -1, -1, -1, -1};
+        std::map<FaceType, int> faces = {};
 
         CubeInfo(int x, int y, int z, BlockType block_name);
-        void add_face(FaceType face_type);
+        void add_face(FaceType face_type, int index);
         void remove_face(FaceType face_type);
     };
 
