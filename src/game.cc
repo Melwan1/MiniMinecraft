@@ -1366,18 +1366,18 @@ namespace minimc {
             int clear_val = 0;
             glClearBufferiv(GL_COLOR, 1, &clear_val); // attachment index 1
 
-            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-            text_renderer_program_->use();
-
-            glBindFramebuffer(GL_FRAMEBUFFER, text_fbo_);
-            // Background color
-            glClearColor(0.0f, 0.0f, 0.0f, 0.99f);
-
-            render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, -10, 10));
-
-            // Unbind framebuffer
-            glBindFramebuffer(GL_FRAMEBUFFER, 0);
+            // Unfinished text rendering
+            // glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+            // text_renderer_program_->use();
+            //
+            // glBindFramebuffer(GL_FRAMEBUFFER, text_fbo_);
+            // // Background color
+            // glClearColor(0.0f, 0.0f, 0.0f, 0.99f);
+            //
+            // render_text("Position: 147 / -15 / 123", 50, 200, 4, math::ortho(-1, 1, -1, 1, -10, 10));
+            //
+            // // Unbind framebuffer
+            // glBindFramebuffer(GL_FRAMEBUFFER, 0);
 
             // Background color
             glClearColor(50.f / 255.f, 50.f / 255.f, 50.0f / 255.0f, 0.99f);
