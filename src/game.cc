@@ -298,7 +298,7 @@ namespace minimc {
                 // Toggle instant_break_mode
                 instant_break_mode_ = !instant_break_mode_;
             } else if (key == GLFW_KEY_LEFT_CONTROL) {
-                // Toggle instant_break_mode
+                // Toggle fast_mode
                 static bool fast_mode = false;
                 if (fast_mode) {
                     render_camera_->speed /= 2;
