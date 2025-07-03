@@ -1,0 +1,9 @@
+target_sources(libmc PRIVATE
+        cube.cc cube.hh
+        cube_info.cc cube_info.hh
+
+        block_type_enum.hh
+        face_type_enum.hh
+
+        chunk.cc chunk.hh
+)
