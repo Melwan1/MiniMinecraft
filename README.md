@@ -1,5 +1,21 @@
 # MiniMinecraft
 
+## Build
+
+If necessary, download these mackages on Ubuntu:
+
+```bash
+sudo apt install -y g++ cmake libgl-dev libglew-dev libglfw3-dev
+```
+
+Then, build the project and run it:
+
+```bash
+cmake -B build
+cmake --build build
+./build/main
+```
+
 ## Textures
 
 The official textures can be found at `https://mcasset.cloud/1.21.5/assets/minecraft/textures/block/`.
